@@ -482,7 +482,7 @@ export const useStudio = create<Studio>()(
           void get().loadAccount();
         } catch (e) {
           const code = e instanceof ApiError ? e.problem.code : null;
-          if (code === "blocked_prompt" || code === "validation") {
+          if (code === "blocked_prompt" || code === "needs_picture" || code === "validation") {
             set({ promptError: (e as ApiError).message });
             ask("prompt", true);
           } else problem(e);

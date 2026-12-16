@@ -55,6 +55,16 @@ test("не хватило кредитов и неудачная генерац�
   await expect(page.locator(".frame .fstate")).toContainText("Не вышло", { timeout: 20_000 });
 });
 
+test("отказ стенда: заказ без снимка объясняется по-русски", async ({ page }) => {
+  await signIn(page);
+  await expect.poll(() => balance(page)).toBeGreaterThanOrEqual(8);
+  const before = await balance(page);
+  await page.locator("#prompt").fill("стенд");
+  await page.locator(".panel .create").click();
+  await expect(page.locator("#prompt-error")).toContainText("Фото по тексту пока недоступно");
+  expect(await balance(page)).toBe(before);
+});
+
 test("остальные режимы честно помечены как пример", async ({ page }) => {
   await signIn(page);
   await mode(page, "Видео");

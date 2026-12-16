@@ -74,6 +74,9 @@ describe("отказы бэкенда", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(code(400, { detail: "Недостаточно средств" })).toBe("not_enough_credits");
     expect(code(400, { width: ["Мало"] })).toBe("validation");
+    expect(code(400, { references: ["Upload the file first, then create the order."] })).toBe(
+      "needs_picture",
+    );
     expect(code(429, null)).toBe("too_many");
     expect(code(500, "<html>")).toBe("unknown");
   });

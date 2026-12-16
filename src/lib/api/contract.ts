@@ -48,6 +48,7 @@ export type ProblemCode =
   | "bad_credentials"
   | "not_enough_credits"
   | "blocked_prompt"
+  | "needs_picture"
   | "validation"
   | "too_many"
   | "not_found"

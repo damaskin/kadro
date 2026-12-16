@@ -3,7 +3,8 @@
  * Нужна для разработки без тестового стенда и для e2e. Данные — в памяти.
  *
  * Вход: demo@kadro.test / kadro-demo-1. Слова в промпте меняют сценарий:
- *   «ошибка»  — генерация не удастся;   «пусто» — не хватит кредитов.
+ *   «ошибка»  — генерация не удастся;   «пусто» — не хватит кредитов;
+ *   «стенд»   — отказ как на тестовом стенде: заказ без снимка не принимается.
  */
 import { createReadStream, existsSync } from "node:fs";
 import { createServer } from "node:http";
@@ -125,6 +126,9 @@ export function createMock(port) {
       "POST",
       /^\/api\/flux2-orders\/$/,
       ({ body }) => {
+        if (/стенд/i.test(body.prompt)) {
+          return [400, { references: ["Upload the file first, then create the order."] }];
+        }
         if (/пусто/i.test(body.prompt) || balance < PRICE) return [400, { detail: "Недостаточно средств" }];
         for (const side of ["width", "height"]) {
           if (!(body[side] >= 600 && body[side] <= 1600)) return [400, { [side]: ["600–1600"] }];

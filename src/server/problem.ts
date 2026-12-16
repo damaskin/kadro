@@ -7,6 +7,7 @@ const STATUS: Record<ProblemCode, number> = {
   bad_credentials: 401,
   not_enough_credits: 402,
   blocked_prompt: 422,
+  needs_picture: 422,
   validation: 400,
   too_many: 429,
   not_found: 404,

@@ -84,6 +84,13 @@ export function toProblem(e: BackendRefusal): Problem {
   if (e.status === 401) return new Problem("unauthorized", "Сессия закончилась. Войдите ещё раз.");
   if (e.status === 404) return new Problem("not_found", "Не нашли: возможно, уже удалено.");
   if (e.status === 429) return new Problem("too_many", "Слишком много запросов. Подождите минуту.");
+  if (e.status === 400 && fields.references) {
+    // Стенд на 16.12.2026 не берёт заказ фото без загруженного снимка (docs/BACKEND.md).
+    return new Problem(
+      "needs_picture",
+      "Фото по тексту пока недоступно: сервер принимает заказы только со снимком. Кредиты не списаны.",
+    );
+  }
   if (e.status === 400) {
     const first = detail ?? Object.values(fields)[0];
     return new Problem("validation", first ?? "Сервер не принял данные. Проверьте поля.", fields);
