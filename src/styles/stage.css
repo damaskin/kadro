@@ -1,0 +1,584 @@
+/* canvas */
+.canvas {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+.stage-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  border-bottom: 1px solid var(--line);
+}
+.stage {
+  min-width: 0;
+  padding: 16px 20px 16px;
+}
+.vf {
+  --px: 44px;
+  --py: 34px;
+  container-type: size;
+  position: relative;
+  height: clamp(340px, 54vh, 620px);
+  background: var(--screen);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.frame,
+.guide {
+  width: min(100cqw - var(--px) * 2, (100cqh - var(--py) * 2) * var(--ar));
+  height: min(100cqh - var(--py) * 2, (100cqw - var(--px) * 2) / var(--ar));
+}
+.frame {
+  --ar: 0.8;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #0e0d0b;
+  transition:
+    width 0.55s var(--ease),
+    height 0.55s var(--ease);
+}
+.fm {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.fm img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition:
+    filter 0.9s var(--ease),
+    opacity 0.6s var(--ease);
+}
+.fm img.sc {
+  opacity: 0;
+}
+.fm img.sc.on {
+  opacity: 1;
+}
+.fm .sketch {
+  filter: grayscale(1) contrast(1.25) brightness(0.62);
+}
+.c {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+  z-index: 3;
+}
+.c-tl {
+  left: -7px;
+  top: -7px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.c-tr {
+  right: -7px;
+  top: -7px;
+  border-left: 0;
+  border-bottom: 0;
+}
+.c-bl {
+  left: -7px;
+  bottom: -7px;
+  border-right: 0;
+  border-top: 0;
+}
+.c-br {
+  right: -7px;
+  bottom: -7px;
+  border-left: 0;
+  border-top: 0;
+}
+.thirds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(33.333% - 0.5px),
+      rgba(239, 233, 222, 0.14) calc(33.333% - 0.5px),
+      rgba(239, 233, 222, 0.14) calc(33.333% + 0.5px),
+      transparent calc(33.333% + 0.5px),
+      transparent calc(66.666% - 0.5px),
+      rgba(239, 233, 222, 0.14) calc(66.666% - 0.5px),
+      rgba(239, 233, 222, 0.14) calc(66.666% + 0.5px),
+      transparent calc(66.666% + 0.5px)
+    ),
+    linear-gradient(
+      180deg,
+      transparent calc(33.333% - 0.5px),
+      rgba(239, 233, 222, 0.14) calc(33.333% - 0.5px),
+      rgba(239, 233, 222, 0.14) calc(33.333% + 0.5px),
+      transparent calc(33.333% + 0.5px),
+      transparent calc(66.666% - 0.5px),
+      rgba(239, 233, 222, 0.14) calc(66.666% - 0.5px),
+      rgba(239, 233, 222, 0.14) calc(66.666% + 0.5px),
+      transparent calc(66.666% + 0.5px)
+    );
+}
+.frame.guides .thirds {
+  opacity: 1;
+}
+.fstate {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+.fstate b {
+  font: 700 20px/1.1 var(--fc);
+}
+.fstate span {
+  color: var(--muted);
+  font-size: 13px;
+  max-width: 30ch;
+}
+.fstate .act-in {
+  pointer-events: auto;
+  margin-top: 8px;
+}
+.fstate.q {
+  overflow: hidden;
+}
+.fstate.q::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-top: 1px solid var(--accent);
+  opacity: 0.7;
+  animation: scan 2.6s linear infinite;
+}
+@keyframes scan {
+  to {
+    transform: translateY(100%);
+  }
+}
+.fstate.run {
+  justify-content: flex-end;
+  align-items: flex-start;
+  text-align: left;
+  background: linear-gradient(transparent 45%, rgba(14, 13, 11, 0.82));
+}
+.fstate.run b {
+  font-size: 22px;
+}
+.fstate.run span {
+  color: var(--text);
+  max-width: 44ch;
+}
+.fbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(239, 233, 222, 0.12);
+  z-index: 3;
+}
+.fbar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  width: 0;
+}
+.devmask {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #0e0d0b;
+  transform-origin: bottom;
+  animation: dev 1.15s var(--ease) forwards;
+  pointer-events: none;
+}
+.devmask::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 18px 2px rgba(247, 181, 0, 0.55);
+}
+@keyframes dev {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0);
+  }
+}
+.ai {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(19, 17, 16, 0.82);
+  border: 1px solid rgba(239, 233, 222, 0.22);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ai::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.subt {
+  position: absolute;
+  z-index: 3;
+  left: 8%;
+  right: 8%;
+  bottom: 9%;
+  text-align: center;
+  font: 600 clamp(14px, 2.1vw, 19px)/1.3 var(--f);
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 0 14px rgba(0, 0, 0, 0.6);
+}
+.guide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px dashed var(--accent-line);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition:
+    width 0.55s var(--ease),
+    height 0.55s var(--ease),
+    opacity 0.3s;
+}
+.guide.on {
+  opacity: 1;
+}
+.guide span {
+  position: absolute;
+  left: -1px;
+  top: -21px;
+  font-size: 12px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.vf-r {
+  position: absolute;
+  z-index: 5;
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  gap: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.r-tl {
+  left: 12px;
+  top: 9px;
+}
+.r-tr {
+  right: 12px;
+  top: 9px;
+}
+.r-bl {
+  left: 12px;
+  bottom: 9px;
+}
+.r-br {
+  right: 12px;
+  bottom: 9px;
+}
+.vf-r b {
+  color: var(--text);
+  font-weight: 600;
+}
+.comp {
+  position: absolute;
+  inset: 0;
+}
+.comp img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.comp .fig {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 74%;
+  width: auto;
+  aspect-ratio: 1/1;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.5));
+}
+.v1 {
+  transform: scale(1.38) translate(7%, 6%);
+  filter: saturate(1.18) sepia(0.12);
+}
+.v2 {
+  transform: scaleX(-1) scale(1.12);
+  filter: hue-rotate(-12deg) saturate(0.92) brightness(1.04);
+}
+.v3 {
+  transform: scale(1.62) translate(-9%, -5%);
+  filter: contrast(1.12) saturate(0.72);
+}
+
+/* player bar */
+.pbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.pb-play {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--accent-ink);
+  flex: none;
+}
+.pb-play .ic {
+  width: 18px;
+  height: 18px;
+}
+.pb-t {
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 84px;
+}
+.scrub {
+  position: relative;
+  flex: 1;
+  height: 28px;
+  cursor: pointer;
+  touch-action: none;
+}
+.scrub-segs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;
+  height: 4px;
+  display: flex;
+  gap: 3px;
+}
+.scrub-segs i {
+  flex: 1;
+  background: var(--line-2);
+  border-radius: 2px;
+}
+.scrub-fill {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  height: 4px;
+  background: var(--accent);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.scrub-head {
+  position: absolute;
+  top: 6px;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--text);
+  pointer-events: none;
+}
+.pb-s {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* actions */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 13px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.act .ic {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+.act.pri {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.act.pri .ic {
+  color: var(--accent-ink);
+}
+.act[aria-disabled="true"] {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.act:active {
+  transform: scale(0.97);
+}
+
+/* inspector */
+.insp {
+  border-left: 1px solid var(--line);
+  padding: 18px 18px 20px;
+  min-width: 0;
+}
+.insp h2 {
+  font: 700 16px/1.2 var(--fc);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.insp h2 .ic {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+.insp .when {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-top: 3px;
+}
+.insp .ip {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.insp dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 14px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.insp dt {
+  color: var(--muted);
+}
+.insp dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.insp .ib {
+  display: flex;
+  gap: 6px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.insp .empty {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 10px;
+}
+.cast {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.cast span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 3px;
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 12.5px;
+}
+.cast svg {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+/* настоящая генерация: процента нет, показываем ход полоской */
+.fbar.wait {
+  overflow: hidden;
+}
+.fbar.wait i,
+.q-bar.wait i {
+  width: 32%;
+  animation: wait 1.5s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+@keyframes wait {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(330%);
+  }
+}
+.fm .no-picture {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+}
+.fm .no-picture .ic {
+  width: 30px;
+  height: 30px;
+}
+.act.danger .ic {
+  color: inherit;
+}
+.act.danger.sure {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* пара «подпись — значение» в обёртке, но в общей сетке */
+.insp dl > div {
+  display: contents;
+}

@@ -1,0 +1,676 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Запросы, которые использует Kadro",
+    "version": "2026-12-16"
+  },
+  "basePath": "/backend",
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/api/jwt/create/": {
+      "post": {
+        "operationId": "api_jwt_create_create",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TokenObtainPair"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/TokenObtainPair"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/jwt/refresh/": {
+      "post": {
+        "operationId": "api_jwt_refresh_create",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/TokenRefresh"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/TokenRefresh"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/logout/": {
+      "post": {
+        "operationId": "api_logout_create",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/users/": {
+      "post": {
+        "operationId": "api_users_create",
+        "description": "Кастомный view для регистрации пользователей.\nПереопределяет стандартный Djoser UserViewSet для добавления логирования.",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CustomUserCreate"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/CustomUserCreate"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/users/me/": {
+      "get": {
+        "operationId": "api_users_me_read",
+        "description": "",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "required": [
+                "count",
+                "results"
+              ],
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "next": {
+                  "type": "string",
+                  "format": "uri",
+                  "x-nullable": true
+                },
+                "previous": {
+                  "type": "string",
+                  "format": "uri",
+                  "x-nullable": true
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/User"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/users/reset_password/": {
+      "post": {
+        "operationId": "api_users_reset_password",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SendEmailReset"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/SendEmailReset"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/balance/": {
+      "get": {
+        "operationId": "api_balance_list",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/costs/": {
+      "get": {
+        "operationId": "api_costs_list",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/flux2-orders/": {
+      "get": {
+        "operationId": "api_flux2-orders_list",
+        "description": "",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "A page number within the paginated result set.",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "required": [
+                "count",
+                "results"
+              ],
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "next": {
+                  "type": "string",
+                  "format": "uri",
+                  "x-nullable": true
+                },
+                "previous": {
+                  "type": "string",
+                  "format": "uri",
+                  "x-nullable": true
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/Flux2Order"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "post": {
+        "operationId": "api_flux2-orders_create",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Flux2Order"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/Flux2Order"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/flux2_orders/{id}/": {
+      "get": {
+        "operationId": "api_flux2_orders_read",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/Flux2Order"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "delete": {
+        "operationId": "api_flux2_orders_delete",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "definitions": {
+    "TokenObtainPair": {
+      "required": [
+        "email",
+        "password"
+      ],
+      "type": "object",
+      "properties": {
+        "email": {
+          "title": "Email",
+          "type": "string",
+          "minLength": 1
+        },
+        "password": {
+          "title": "Password",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "TokenRefresh": {
+      "required": [
+        "refresh"
+      ],
+      "type": "object",
+      "properties": {
+        "refresh": {
+          "title": "Refresh",
+          "type": "string",
+          "minLength": 1
+        },
+        "access": {
+          "title": "Access",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        }
+      }
+    },
+    "CustomUserCreate": {
+      "required": [
+        "email",
+        "password"
+      ],
+      "type": "object",
+      "properties": {
+        "email": {
+          "title": "Email",
+          "type": "string",
+          "format": "email",
+          "maxLength": 255,
+          "minLength": 1
+        },
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "password": {
+          "title": "Password",
+          "type": "string",
+          "minLength": 1
+        },
+        "click_id": {
+          "title": "Click id",
+          "type": "string",
+          "maxLength": 255,
+          "x-nullable": true
+        },
+        "unique_user_hash": {
+          "title": "Unique user hash",
+          "type": "string",
+          "maxLength": 255,
+          "x-nullable": true
+        },
+        "domain": {
+          "title": "Domain",
+          "type": "string",
+          "maxLength": 255,
+          "x-nullable": true
+        },
+        "locale": {
+          "title": "Locale",
+          "type": "string",
+          "maxLength": 6,
+          "x-nullable": true
+        }
+      }
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "email": {
+          "title": "Email",
+          "type": "string",
+          "format": "email",
+          "readOnly": true,
+          "minLength": 1
+        }
+      }
+    },
+    "SendEmailReset": {
+      "required": [
+        "email"
+      ],
+      "type": "object",
+      "properties": {
+        "email": {
+          "title": "Email",
+          "type": "string",
+          "format": "email",
+          "minLength": 1
+        }
+      }
+    },
+    "Flux2Order": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "created_at": {
+          "title": "Created at",
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updated_at": {
+          "title": "Updated at",
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "user": {
+          "title": "User",
+          "type": "integer",
+          "readOnly": true,
+          "x-nullable": true
+        },
+        "generation_type": {
+          "title": "Generation type",
+          "type": "string",
+          "enum": [
+            "face_swap_video",
+            "undress",
+            "undresswith",
+            "undress_image",
+            "photo_by_prompt",
+            "upscale_video",
+            "flux",
+            "flux2",
+            "veo",
+            "api_face_swap_video",
+            "api_undress_video",
+            "swapdolls_video"
+          ],
+          "readOnly": true
+        },
+        "uuid": {
+          "title": "Uuid",
+          "type": "string",
+          "format": "uuid",
+          "readOnly": true
+        },
+        "status": {
+          "title": "Status",
+          "type": "string",
+          "enum": [
+            "draft",
+            "pending",
+            "paid",
+            "age_checking",
+            "inline",
+            "need_convert",
+            "completed",
+            "deleted",
+            "error",
+            "error_gen"
+          ],
+          "readOnly": true
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string",
+          "x-nullable": true
+        },
+        "prompt_en": {
+          "title": "Prompt en",
+          "type": "string",
+          "x-nullable": true
+        },
+        "checkpoint_id": {
+          "title": "Checkpoint id",
+          "type": "integer",
+          "maximum": 2147483647,
+          "minimum": -2147483648,
+          "x-nullable": true
+        },
+        "result_image": {
+          "title": "Result image",
+          "type": "string",
+          "readOnly": true,
+          "format": "uri"
+        },
+        "ftp_result_image": {
+          "title": "Ftp result image",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1,
+          "x-nullable": true
+        },
+        "width": {
+          "title": "Ширина изображения",
+          "type": "integer",
+          "maximum": 1600,
+          "minimum": 600
+        },
+        "height": {
+          "title": "Высота изображения",
+          "type": "integer",
+          "maximum": 1600,
+          "minimum": 600
+        },
+        "isSelfHostedFiles": {
+          "title": "IsSelfHostedFiles",
+          "type": "boolean",
+          "readOnly": true
+        },
+        "is_viewed": {
+          "title": "Is viewed",
+          "type": "boolean",
+          "readOnly": true
+        },
+        "order_price": {
+          "title": "Стоимость заказа",
+          "type": "string",
+          "format": "decimal",
+          "readOnly": true
+        },
+        "freeze_trx": {
+          "title": "Freeze trx",
+          "type": "integer",
+          "readOnly": true,
+          "x-nullable": true
+        },
+        "finalId": {
+          "title": "FinalId",
+          "type": "integer",
+          "readOnly": true,
+          "x-nullable": true
+        },
+        "status_from_API": {
+          "title": "Status from API",
+          "type": "integer",
+          "readOnly": true,
+          "x-nullable": true
+        },
+        "comment_from_api": {
+          "title": "Comment from api",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1,
+          "x-nullable": true
+        },
+        "attempt_send": {
+          "title": "Attempt send",
+          "type": "integer",
+          "readOnly": true
+        },
+        "attempt_batch": {
+          "title": "Attempt batch",
+          "type": "integer",
+          "readOnly": true
+        },
+        "source_tokens": {
+          "title": "Исходные токены",
+          "type": "string",
+          "format": "decimal",
+          "readOnly": true,
+          "x-nullable": true
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReferencesFlux2"
+          },
+          "readOnly": true
+        },
+        "client_template": {
+          "title": "Шаблон фото клиента",
+          "type": "integer",
+          "readOnly": true,
+          "x-nullable": true
+        }
+      }
+    },
+    "ReferencesFlux2": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "image": {
+          "title": "Image",
+          "type": "string",
+          "readOnly": true,
+          "format": "uri"
+        },
+        "ftp_image": {
+          "title": "Ftp image",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1,
+          "x-nullable": true
+        },
+        "position": {
+          "title": "Порядок",
+          "type": "integer",
+          "readOnly": true
+        }
+      }
+    }
+  }
+}

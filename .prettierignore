@@ -1,0 +1,6 @@
+.next
+pnpm-lock.yaml
+public
+docs/api
+next-env.d.ts
+AGENTS.md

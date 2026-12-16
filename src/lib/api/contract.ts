@@ -1,0 +1,61 @@
+/** Договор между браузером и нашим серверным слоем. О бэкенде браузер не знает ничего. */
+import type { Ratio, WorkStatus } from "@/lib/studio/types";
+
+export interface Account {
+  email: string;
+  /** Сколько кредитов можно потратить сейчас (без замороженных). */
+  credits: number;
+  /** Цена одного фото; null — на бэкенде ещё не настроена. */
+  photoPrice: number | null;
+}
+
+export interface LivePhoto {
+  id: number;
+  status: WorkStatus;
+  stage: string;
+  prompt: string;
+  ratio: Ratio;
+  size: [number, number] | null;
+  src: string | null;
+  cost: number | null;
+  createdAt: number;
+  note?: string;
+}
+
+export interface PhotoPage {
+  items: LivePhoto[];
+  total: number;
+  nextPage: number | null;
+}
+
+export interface CreatePhotos {
+  prompt: string;
+  style: string;
+  ratio: Ratio;
+  count: number;
+}
+
+export interface CreatedPhotos {
+  items: LivePhoto[];
+  /** Часть вариантов могла не запуститься: например, кончились кредиты. */
+  error?: ApiProblem;
+}
+
+export type ProblemCode =
+  | "not_configured"
+  | "unreachable"
+  | "unauthorized"
+  | "bad_credentials"
+  | "not_enough_credits"
+  | "blocked_prompt"
+  | "validation"
+  | "too_many"
+  | "not_found"
+  | "unknown";
+
+export interface ApiProblem {
+  code: ProblemCode;
+  message: string;
+  /** Ошибки полей формы: имя поля → текст. */
+  fields?: Record<string, string>;
+}

@@ -1,0 +1,191 @@
+/**
+ * Локальная заглушка бэкенда: ровно те эндпоинты, которые использует приложение.
+ * Нужна для разработки без тестового стенда и для e2e. Данные — в памяти.
+ *
+ * Вход: demo@kadro.test / kadro-demo-1. Слова в промпте меняют сценарий:
+ *   «ошибка»  — генерация не удастся;   «пусто» — не хватит кредитов.
+ */
+import { createReadStream, existsSync } from "node:fs";
+import { createServer } from "node:http";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { MOCK_EMAIL, MOCK_PASSWORD } from "./account.mjs";
+
+const PAGE_SIZE = 10;
+const PRICE = 2;
+const STEP_MS = Number(process.env.MOCK_STEP_MS ?? 2500);
+const DEMO = fileURLToPath(new URL("../public/demo/", import.meta.url));
+const PICTURES = ["cafe", "coffee", "catwin", "van", "santorini"];
+
+export function createMock(port) {
+  const origin = `http://127.0.0.1:${port}`;
+  let nextId = 1;
+  let balance = 24;
+  let generation = 0;
+  const orders = [];
+
+  const addOrder = (prompt, width, height, createdAt, settled = false) => {
+    const order = { id: nextId++, prompt, width, height, createdAt, settled, refunded: false };
+    orders.unshift(order);
+    return order;
+  };
+  for (let i = 14; i > 0; i--) {
+    addOrder(
+      `Архивный кадр ${i}, мягкий дневной свет`,
+      1024,
+      i % 3 ? 1280 : 1024,
+      Date.now() - i * 26 * 3_600_000,
+      true,
+    );
+  }
+
+  const statusOf = (o) => {
+    if (o.settled) return "completed";
+    const step = Math.floor((Date.now() - o.createdAt) / STEP_MS);
+    if (step < 1) return "pending";
+    if (step < 2) return "generating";
+    return /ошибка/i.test(o.prompt) ? "error_gen" : "completed";
+  };
+
+  const view = (o) => {
+    const status = statusOf(o);
+    if (status === "error_gen" && !o.refunded) {
+      o.refunded = true;
+      balance += PRICE;
+    }
+    return {
+      id: o.id,
+      status,
+      prompt: o.prompt,
+      width: o.width,
+      height: o.height,
+      result_image:
+        status === "completed" ? `${origin}/media/${PICTURES[o.id % PICTURES.length]}.webp` : null,
+      ftp_result_image: null,
+      order_price: `${PRICE}.00`,
+      created_at: new Date(o.createdAt).toISOString(),
+    };
+  };
+
+  // Refresh одноразовый — самый строгий вариант поведения настоящего бэкенда.
+  const refreshes = new Set();
+  const tokens = () => {
+    const refresh = `refresh-${refreshes.size}-${Math.random().toString(36).slice(2)}`;
+    refreshes.add(refresh);
+    return { access: `access-${generation}`, refresh };
+  };
+
+  const routes = [
+    [
+      "POST",
+      /^\/api\/jwt\/create\/$/,
+      ({ body }) =>
+        body.email === MOCK_EMAIL && body.password === MOCK_PASSWORD
+          ? [200, tokens()]
+          : [401, { detail: "No active account found with the given credentials" }],
+    ],
+    [
+      "POST",
+      /^\/api\/jwt\/refresh\/$/,
+      ({ body }) => (refreshes.delete(body.refresh) ? [200, tokens()] : [401, {}]),
+    ],
+    ["POST", /^\/api\/logout\/$/, () => [200, {}], true],
+    [
+      "POST",
+      /^\/api\/users\/$/,
+      ({ body }) =>
+        body.email === MOCK_EMAIL
+          ? [400, { email: ["user with this email already exists."] }]
+          : [201, { id: 2, email: body.email }],
+    ],
+    ["POST", /^\/api\/users\/reset_password\/$/, () => [204]],
+    ["GET", /^\/api\/users\/me\/$/, () => [200, { id: 1, email: MOCK_EMAIL }], true],
+    ["GET", /^\/api\/balance\/$/, () => [200, { available_balance: `${balance}.00` }], true],
+    ["GET", /^\/api\/costs\/$/, () => [200, { flux2_price: `${PRICE}.00` }], true],
+    [
+      "GET",
+      /^\/api\/flux2-orders\/$/,
+      ({ url }) => {
+        const page = Number(url.searchParams.get("page") ?? 1);
+        const from = (page - 1) * PAGE_SIZE;
+        const more = orders.length > from + PAGE_SIZE;
+        return [
+          200,
+          {
+            count: orders.length,
+            next: more ? `${origin}/api/flux2-orders/?page=${page + 1}` : null,
+            previous: null,
+            results: orders.slice(from, from + PAGE_SIZE).map(view),
+          },
+        ];
+      },
+      true,
+    ],
+    [
+      "POST",
+      /^\/api\/flux2-orders\/$/,
+      ({ body }) => {
+        if (/пусто/i.test(body.prompt) || balance < PRICE) return [400, { detail: "Недостаточно средств" }];
+        for (const side of ["width", "height"]) {
+          if (!(body[side] >= 600 && body[side] <= 1600)) return [400, { [side]: ["600–1600"] }];
+        }
+        balance -= PRICE;
+        return [201, view(addOrder(body.prompt, body.width, body.height, Date.now()))];
+      },
+      true,
+    ],
+    [
+      "GET",
+      /^\/api\/flux2_orders\/(\d+)\/$/,
+      ({ match }) => {
+        const order = orders.find((o) => o.id === Number(match[1]));
+        return order ? [200, view(order)] : [404, { detail: "Not found." }];
+      },
+      true,
+    ],
+    [
+      "DELETE",
+      /^\/api\/flux2_orders\/(\d+)\/$/,
+      ({ match }) => {
+        const index = orders.findIndex((o) => o.id === Number(match[1]));
+        if (index < 0) return [404, { detail: "Not found." }];
+        orders.splice(index, 1);
+        return [204];
+      },
+      true,
+    ],
+    // Служебное для тестов: выданные токены перестают действовать.
+    ["POST", /^\/mock\/expire$/, () => [200, { generation: ++generation }]],
+  ];
+
+  return createServer(async (req, res) => {
+    const url = new URL(req.url, origin);
+    const media = /^\/media\/([a-z]+)\.webp$/.exec(url.pathname);
+    if (media && existsSync(join(DEMO, `${media[1]}.webp`))) {
+      res.writeHead(200, { "Content-Type": "image/webp" });
+      createReadStream(join(DEMO, `${media[1]}.webp`)).pipe(res);
+      return;
+    }
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    const send = (status, data) => {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(data === undefined ? undefined : JSON.stringify(data));
+    };
+    for (const [method, pattern, handler, needsToken] of routes) {
+      const match = pattern.exec(url.pathname);
+      if (req.method !== method || !match) continue;
+      if (needsToken && req.headers.authorization !== `Bearer access-${generation}`) {
+        return send(401, { detail: "Given token not valid for any token type" });
+      }
+      return send(...handler({ url, match, body: raw ? JSON.parse(raw) : {} }));
+    }
+    send(404, { detail: "Not found." });
+  }).listen(port, "127.0.0.1");
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.MOCK_PORT ?? 4010);
+  createMock(port);
+  console.log(`Заглушка бэкенда: http://127.0.0.1:${port}/, вход ${MOCK_EMAIL} / ${MOCK_PASSWORD}`);
+}
