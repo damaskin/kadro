@@ -33,7 +33,7 @@ export default defineConfig({
     {
       command: `pnpm start -p ${PORT}`,
       port: PORT,
-      env: { KADRO_API_URL: `http://127.0.0.1:${MOCK}/`, KADRO_MOCK: "1" },
+      env: { KADRO_API_URL: `http://127.0.0.1:${MOCK}/` },
     },
   ],
 });

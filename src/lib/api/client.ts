@@ -46,7 +46,7 @@ export const api = {
     request<void>("/api/session", { method: "POST", body: { email, password } }),
   signOut: () => request<void>("/api/session", { method: "DELETE" }),
   register: (email: string, password: string) =>
-    request<{ confirmEmail: boolean }>("/api/register", { method: "POST", body: { email, password } }),
+    request<{ signedIn: boolean }>("/api/register", { method: "POST", body: { email, password } }),
   recover: (email: string) => request<void>("/api/recover", { method: "POST", body: { email } }),
   photos: (page: number, signal?: AbortSignal) => request<PhotoPage>(`/api/photos?page=${page}`, { signal }),
   createPhotos: (body: CreatePhotos) => request<CreatedPhotos>("/api/photos", { method: "POST", body }),

@@ -26,9 +26,9 @@ export async function screen(page: Page, label: "Создать" | "Резуль
   if (isPhone(page)) await page.locator(".bnav").getByRole("button", { name: label }).click();
 }
 
-export async function signIn(page: Page, password = MOCK_PASSWORD) {
+export async function signIn(page: Page, password = MOCK_PASSWORD, email = MOCK_EMAIL) {
   await page.goto("/login");
-  await page.getByLabel("Почта").fill(MOCK_EMAIL);
+  await page.getByLabel("Почта").fill(email);
   await page.getByLabel("Пароль", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Войти" }).click();
 }

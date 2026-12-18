@@ -2,6 +2,7 @@ import { z } from "zod";
 import { BackendRefusal, callBackend, toProblem } from "@/server/backend";
 import { assertSameOrigin, email, newPassword, readBody } from "@/server/input";
 import { Problem, route } from "@/server/problem";
+import { startSession } from "@/server/session";
 
 const Body = z.object({ email, password: newPassword });
 
@@ -9,8 +10,9 @@ export const POST = route(async (request: Request) => {
   assertSameOrigin(request);
   const body = await readBody(request, Body);
   const domain = process.env.KADRO_API_DOMAIN?.trim();
+  let created: unknown;
   try {
-    await callBackend("api/users/", {
+    created = await callBackend("api/users/", {
       method: "POST",
       body: { ...body, locale: "ru", ...(domain ? { domain } : {}) },
     });
@@ -24,6 +26,6 @@ export const POST = route(async (request: Request) => {
     }
     throw problem;
   }
-  // Заглушка писем не шлёт: аккаунт сразу готов ко входу.
-  return Response.json({ confirmEmail: process.env.KADRO_MOCK !== "1" });
+  // Подтверждать почту бэкенд не требует: вход работает сразу.
+  return Response.json({ signedIn: await startSession(request, created) });
 });

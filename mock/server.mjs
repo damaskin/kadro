@@ -2,8 +2,8 @@
  * Локальная заглушка бэкенда: ровно те эндпоинты, которые использует приложение.
  * Нужна для разработки без тестового стенда и для e2e. Данные — в памяти.
  *
- * Вход: demo@kadro.test / kadro-demo-1. Новые аккаунты из регистрации тоже входят, сразу и без письма:
- * заглушка писем не шлёт. Баланс и лента у всех аккаунтов общие. Слова в промпте меняют сценарий:
+ * Вход: demo@kadro.test / kadro-demo-1. Регистрация, как на стенде, сразу отдаёт токены, письма нет.
+ * Баланс и лента у всех аккаунтов общие. Слова в промпте меняют сценарий:
  *   «ошибка»  — генерация не удастся;   «пусто» — не хватит кредитов;
  *   «стенд»   — отказ как на тестовом стенде: заказ без снимка не принимается.
  */
@@ -111,8 +111,9 @@ export function createMock(port) {
         if (users.some((u) => u.email === body.email)) {
           return [400, { email: ["user with this email already exists."] }];
         }
-        users.push({ email: body.email, password: body.password });
-        return [201, { id: users.length, email: body.email }];
+        const user = { email: body.email, password: body.password };
+        users.push(user);
+        return [201, { id: users.length, email: body.email, username: body.email, ...tokens(user) }];
       },
     ],
     ["POST", /^\/api\/users\/reset_password\/$/, () => [204]],

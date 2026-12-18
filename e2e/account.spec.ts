@@ -126,11 +126,12 @@ test("регистрация и восстановление пароля", asyn
   await expect(page.locator("#password-error")).toHaveText("Не короче 8 символов.");
   await page.getByLabel("Придумайте пароль").fill("kadro-new-pass");
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
-  await expect(page.getByRole("status")).toContainText("письма не отправляются");
-  await page.getByRole("status").getByRole("link", { name: "Войти" }).click();
-  await page.getByLabel("Почта").fill(email);
-  await page.getByLabel("Пароль", { exact: true }).fill("kadro-new-pass");
-  await page.getByRole("button", { name: "Войти" }).click();
+  // Как на стенде: подтверждать почту не нужно, регистрация сразу входит.
+  await expect(page.getByRole("button", { name: "Аккаунт" })).toBeVisible();
+  await page.getByRole("button", { name: "Аккаунт" }).click();
+  await page.getByRole("button", { name: "Выйти" }).click();
+  await expect(page.locator(".strip")).toContainText("Демо");
+  await signIn(page, "kadro-new-pass", email);
   await expect(page.getByRole("button", { name: "Аккаунт" })).toBeVisible();
 
   await page.goto("/recover");

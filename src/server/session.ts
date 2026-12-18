@@ -35,6 +35,13 @@ export async function clearSession() {
   jar.delete(REFRESH);
 }
 
+/** Бэкенд отдаёт токены прямо в ответе на регистрацию: если они есть, человек сразу входит. */
+export async function startSession(request: Request, data: unknown): Promise<boolean> {
+  const tokens = Tokens.safeParse(data);
+  if (tokens.success) await store(tokens.data, isHttps(request));
+  return tokens.success;
+}
+
 export async function signIn(request: Request, email: string, password: string) {
   try {
     const data = await callBackend("api/jwt/create/", { method: "POST", body: { email, password } });

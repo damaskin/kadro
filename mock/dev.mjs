@@ -16,7 +16,7 @@ const args = process.argv.slice(2);
 const mode = args[0] === "--start" ? (args.shift(), "start") : "dev";
 const child = spawn(process.execPath, [next, mode, ...args], {
   stdio: "inherit",
-  env: { ...process.env, KADRO_API_URL: `http://127.0.0.1:${MOCK_PORT}/`, KADRO_MOCK: "1" },
+  env: { ...process.env, KADRO_API_URL: `http://127.0.0.1:${MOCK_PORT}/` },
 });
 child.on("exit", (code) => process.exit(code ?? 0));
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
