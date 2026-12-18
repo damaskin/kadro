@@ -1,7 +1,8 @@
 /** Dev-сервер вместе с заглушкой бэкенда: `pnpm dev:mock`. */
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { createMock, MOCK_EMAIL, MOCK_PASSWORD } from "./server.mjs";
+import { MOCK_EMAIL, MOCK_PASSWORD } from "./account.mjs";
+import { createMock } from "./server.mjs";
 
 const MOCK_PORT = 4010;
 createMock(MOCK_PORT);
