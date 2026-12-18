@@ -1,16 +1,15 @@
 import { z } from "zod";
 import type { CreatedPhotos, LivePhoto, PhotoPage } from "@/lib/api/contract";
-import { PROMPT_LIMIT, STYLES } from "@/lib/studio/params";
+import { PHOTO_SIZE, PROMPT_LIMIT } from "@/lib/studio/params";
 import { BackendRefusal, callBackend, toProblem } from "@/server/backend";
 import { assertSameOrigin, readBody } from "@/server/input";
 import { BLOCKED_PROMPT, isBlockedPrompt } from "@/lib/moderation";
-import { OrderPage, parseOrder, PHOTO_SIZE, promptWithStyle, toLivePhoto } from "@/server/photos";
+import { OrderPage, parseOrder, toLivePhoto } from "@/server/photos";
 import { Problem, route } from "@/server/problem";
 import { asUser } from "@/server/session";
 
 const Body = z.object({
   prompt: z.string().trim().min(1, "Опишите кадр.").max(PROMPT_LIMIT, `Не длиннее ${PROMPT_LIMIT} символов.`),
-  style: z.enum(STYLES.map((s) => s.name) as [string, ...string[]]),
   ratio: z.enum(["1:1", "4:5", "9:16", "16:9"]),
   count: z.int().min(1).max(4),
 });
@@ -35,7 +34,8 @@ export const POST = route(async (request: Request) => {
   const input = await readBody(request, Body);
   if (isBlockedPrompt(input.prompt)) throw new Problem("blocked_prompt", BLOCKED_PROMPT);
   const [width, height] = PHOTO_SIZE[input.ratio];
-  const prompt = promptWithStyle(input.prompt, input.style);
+  // Промпт уходит в API ровно таким, каким его написали.
+  const { prompt } = input;
 
   return asUser(request, async (token) => {
     const out: CreatedPhotos = { items: [] };
@@ -57,7 +57,7 @@ export const POST = route(async (request: Request) => {
         out.error =
           problem instanceof Problem
             ? problem.body
-            : { code: "unknown", message: "Запустились не все варианты." };
+            : { code: "unknown", message: "Отправились не все заказы." };
         break;
       }
     }

@@ -5,28 +5,7 @@
   height: 100dvh;
   overflow: hidden;
 }
-.strip {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 14px;
-  padding: 6px 16px;
-  font-size: 13px;
-  color: var(--muted);
-  border-bottom: 1px solid var(--line);
-}
-.strip b {
-  color: var(--text);
-  font-weight: 600;
-}
-.strip .go {
-  margin-left: auto;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: none;
-  padding: 4px 0;
-}
+
 .app {
   flex: 1;
   min-height: 0;
@@ -181,9 +160,7 @@
   border-top: 1px solid var(--line);
   background: var(--panel);
 }
-.segbar {
-  display: none;
-}
+
 .mode-head h1 {
   font: 800 44px/0.92 var(--fc);
   letter-spacing: -0.005em;
@@ -193,30 +170,7 @@
   color: var(--muted);
   max-width: 34ch;
 }
-.promo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 9px 12px;
-  border-radius: 6px;
-  background: var(--raised);
-  box-shadow: inset 3px 0 0 var(--accent);
-  font-size: 13.5px;
-}
-.promo .ic {
-  color: var(--accent);
-  width: 18px;
-  height: 18px;
-}
-.promo b {
-  font-weight: 600;
-}
-.promo small {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 12.5px;
-}
+
 .blk {
   margin-top: 24px;
 }
@@ -261,10 +215,7 @@
   width: 18px;
   height: 18px;
 }
-.bal button .m-only {
-  width: 18px;
-  height: 18px;
-}
+
 .bal button.bal-retry {
   background: none;
   color: var(--bad);

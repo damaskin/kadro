@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Kadro",
     short_name: "Kadro",
-    description: "Студия фото, видео и мини-сериалов",
+    description: "Студия фото",
     lang: "ru",
     start_url: "/",
     display: "standalone",

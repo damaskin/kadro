@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import type { ApiProblem, ProblemCode } from "@/lib/api/contract";
 
 const STATUS: Record<ProblemCode, number> = {
@@ -16,10 +17,10 @@ const STATUS: Record<ProblemCode, number> = {
 
 export class Problem extends Error {
   readonly body: ApiProblem;
-  constructor(code: ProblemCode, message: string, fields?: Record<string, string>) {
+  constructor(code: ProblemCode, message: string, fields?: Record<string, string>, backend?: string) {
     super(message);
     this.name = "Problem";
-    this.body = fields ? { code, message, fields } : { code, message };
+    this.body = { code, message, ...(fields && { fields }), ...(backend && { backend }) };
   }
 }
 
@@ -35,6 +36,14 @@ export function route<A extends unknown[]>(handler: (...args: A) => Promise<Resp
       if (e instanceof Problem) return problemResponse(e);
       // Next прерывает предварительный рендер исключениями — их глотать нельзя.
       if (e && typeof e === "object" && "digest" in e) throw e;
+      if (e instanceof ZodError) {
+        // Бэкенд ответил не тем, что обещает его схема: это вопрос к нему.
+        const issues = e.issues.map((i) => `${i.path.join(".") || "ответ"}: ${i.message}`).join("; ");
+        console.error("[api] ответ бэкенда не по схеме:", issues);
+        return problemResponse(
+          new Problem("unknown", "Бэкенд ответил не в том формате, который мы ждём.", undefined, issues),
+        );
+      }
       console.error("[api]", e);
       return problemResponse(new Problem("unknown", "Что-то сломалось на сервере. Попробуйте ещё раз."));
     }

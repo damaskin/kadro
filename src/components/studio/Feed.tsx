@@ -1,24 +1,17 @@
 "use client";
-import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { clock, etaText, plural } from "@/lib/studio/format";
-import { remainingSeconds } from "@/lib/studio/engine";
-import { plainText } from "@/lib/studio/mentions";
-import { MODES } from "@/lib/studio/modes";
+import { plural } from "@/lib/studio/format";
+import { feedOf, isActive } from "@/lib/studio/live";
 import type { Work } from "@/lib/studio/types";
-import { usePlayer } from "@/store/player";
-import { feedOf, isActive, isSeries, useStudio } from "@/store/studio";
+import { useStudio } from "@/store/studio";
 import { NotifyButton } from "./NotifyButton";
 import { PhotosProblem } from "./PhotosProblem";
-import { developing, WorkPicture } from "./WorkPicture";
+import { WorkPicture } from "./WorkPicture";
 
 export function statusText(work: Work): string {
   if (work.status === "done") return "Готово";
   if (work.status === "failed") return "Не вышло";
-  if (work.status === "queued") return work.sim ? `В очереди · ${etaText(work.sim.eta)}` : "В очереди";
-  if (work.progress === null) return work.stage ?? "Создаём";
-  const left = remainingSeconds(work);
-  return `${Math.floor(work.progress)}%${left === null ? "" : ` · ${etaText(left)}`}`;
+  return work.stage;
 }
 
 export function Feed() {
@@ -33,14 +26,13 @@ export function Feed() {
         {items.length > 0 && (
           <span className="aux num">
             {today ? "Сегодня" : "Последние"}, {items.length}{" "}
-            {plural(items.length, "работа", "работы", "работ")}
+            {plural(items.length, "заказ", "заказа", "заказов")}
           </span>
         )}
       </div>
-      <HowTo />
       <PhotosProblem />
       {loading ? (
-        <div className="grid" aria-busy="true" aria-label="Загружаем работы">
+        <div className="grid" aria-busy="true" aria-label="Загружаем заказы">
           {[0, 1, 2, 3].map((i) => (
             <div className="ghost" key={i} />
           ))}
@@ -52,10 +44,10 @@ export function Feed() {
           ))}
         </div>
       ) : (
-        photos !== "error" && (
+        photos === "ready" && (
           <div className="empty-feed">
-            <b>Здесь появятся ваши кадры</b>
-            Опишите первый кадр или возьмите готовую сцену — результат придёт сюда.
+            <b>Заказов пока нет</b>
+            API вернул пустой список. Опишите первый кадр — заказ появится здесь.
           </div>
         )
       )}
@@ -63,65 +55,10 @@ export function Feed() {
   );
 }
 
-const HOWTO_KEY = "kadro.howto";
-
-function HowTo() {
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem(HOWTO_KEY) !== "done";
-    } catch {
-      return true;
-    }
-  });
-  const live = useStudio((s) => s.live);
-  if (!open) return null;
-  return (
-    <div className="howto">
-      <ol>
-        <li>
-          <i>1</i>
-          <span>Выберите режим и сцену — или опишите кадр сами.</span>
-        </li>
-        <li>
-          <i>2</i>
-          <span>
-            {live
-              ? "Задайте формат, стиль и число вариантов."
-              : "Добавьте своё фото или позовите персонажа через @."}
-          </span>
-        </li>
-        <li>
-          <i>3</i>
-          <span>Нажмите «Создать». Результат появится здесь, копия — в библиотеке.</span>
-        </li>
-      </ol>
-      <button
-        type="button"
-        className="lnk"
-        onClick={() => {
-          setOpen(false);
-          try {
-            localStorage.setItem(HOWTO_KEY, "done");
-          } catch {
-            /* хранилище закрыто — подсказка вернётся при следующем заходе */
-          }
-        }}
-      >
-        Понятно
-      </button>
-    </div>
-  );
-}
-
-const SIZES = "(max-width: 899px) 48vw, 240px";
-
 function Card({ work }: { work: Work }) {
   const selected = useStudio((s) => s.selected === work.id);
-  const signedIn = useStudio((s) => s.live);
   const select = useStudio((s) => s.select);
-  const { label, icon } = MODES[work.mode];
-  const active = isActive(work);
-  const name = `${label}: ${plainText(work.prompt).slice(0, 60)}`;
+  const name = `Заказ № ${work.id}: ${work.prompt.slice(0, 60)}`;
 
   const hit = (
     <button
@@ -129,39 +66,22 @@ function Card({ work }: { work: Work }) {
       className="card-hit"
       aria-pressed={selected}
       aria-label={work.status === "done" ? name : `${name}, ${statusText(work).toLowerCase()}`}
-      onClick={() => {
-        select(work.id);
-        if (isSeries(work) && work.status === "done")
-          requestAnimationFrame(() => usePlayer.getState().play());
-      }}
+      onClick={() => select(work.id)}
     />
   );
 
-  if (active) {
+  if (isActive(work)) {
     return (
       <div className={`card q${selected ? " sel" : ""}`}>
-        {work.status === "running" && work.progress !== null && (
-          <WorkPicture work={work} sizes={SIZES} style={developing(work.progress * 0.6)} />
-        )}
         {hit}
         <span className="qic">
-          <Icon name={icon} />
+          <Icon name="image" />
         </span>
         <span className="q-t num">{statusText(work)}</span>
-        <span className={`q-bar${work.status === "running" && work.progress === null ? " wait" : ""}`}>
-          <i
-            style={
-              work.progress === null
-                ? undefined
-                : { width: `${work.status === "running" ? work.progress : 0}%` }
-            }
-          />
+        <span className="q-bar wait">
+          <i />
         </span>
-        {work.status === "queued" ? (
-          <NotifyButton work={work} />
-        ) : (
-          <span className="q-p">{plainText(work.prompt)}</span>
-        )}
+        {work.status === "queued" ? <NotifyButton work={work} /> : <span className="q-p">{work.prompt}</span>}
       </div>
     );
   }
@@ -179,26 +99,10 @@ function Card({ work }: { work: Work }) {
     );
   }
 
-  const duration = work.mode === "photo" ? undefined : work.duration;
-  const draft = (work.mode === "video" || work.mode === "series") && work.quality === "draft";
   return (
     <div className={`card${selected ? " sel" : ""}`}>
-      <WorkPicture work={work} sizes={SIZES} />
-      <span className="badge b-tl">
-        <Icon name={icon} />
-        {isSeries(work) && "Серия"}
-      </span>
-      {duration && <span className="badge b-br num">{clock(duration)}</span>}
-      {work.mode === "face" ? (
-        <span className="badge b-bl ai2">Создано ИИ</span>
-      ) : (
-        signedIn && work.origin === "demo" && <span className="badge b-bl">Пример</span>
-      )}
-      {draft ? (
-        <span className="badge b-tr dr">Черновик</span>
-      ) : (
-        work.mode === "photo" && work.upscaled && <span className="badge b-tr">×2</span>
-      )}
+      <WorkPicture work={work} />
+      <span className="badge b-tl num">№ {work.id}</span>
       {hit}
     </div>
   );

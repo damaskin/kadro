@@ -12,8 +12,8 @@ const display = Sofia_Sans_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Kadro — студия фото, видео и мини-сериалов", template: "%s — Kadro" },
-  description: "Создавайте фото и видео по описанию, меняйте лицо с согласия и собирайте мини-сериалы.",
+  title: { default: "Kadro — студия фото", template: "%s — Kadro" },
+  description: "Создавайте фото по описанию.",
   applicationName: "Kadro",
   // Пока идёт разработка, в поиске нас быть не должно.
   robots: { index: false, follow: false },

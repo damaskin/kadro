@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeLive, toWork } from "@/lib/studio/live";
 import { BackendRefusal, backendUrl, toProblem } from "@/server/backend";
 import { assertSameOrigin } from "@/server/input";
-import { PHOTO_SIZE, photoPriceFrom, promptWithStyle, toLivePhoto, type Order } from "@/server/photos";
+import { photoPriceFrom, toLivePhoto, type Order } from "@/server/photos";
 
 const order = (patch: Partial<Order> = {}): Order => ({
   id: 7,
@@ -19,7 +19,13 @@ const order = (patch: Partial<Order> = {}): Order => ({
 
 describe("заказ бэкенда → фото студии", () => {
   it("разбирает готовый заказ", () => {
-    expect(toLivePhoto(order())).toMatchObject({ id: 7, status: "done", ratio: "4:5", cost: 2.5 });
+    expect(toLivePhoto(order())).toMatchObject({
+      id: 7,
+      status: "done",
+      apiStatus: "completed",
+      ratio: "4:5",
+      cost: 2.5,
+    });
   });
 
   it("не обещает готовность без файла и берёт запасной адрес", () => {
@@ -33,20 +39,10 @@ describe("заказ бэкенда → фото студии", () => {
   it("прячет удалённые, незнакомый статус считает работой в процессе", () => {
     expect(toLivePhoto(order({ status: "deleted" }))).toBeNull();
     expect(toLivePhoto(order({ status: "brand_new" }))?.status).toBe("running");
-    expect(toLivePhoto(order({ status: "error_gen", result_image: null }))?.note).toBeTruthy();
+    expect(toLivePhoto(order({ status: "error_gen", result_image: null }))?.note).toContain("error_gen");
   });
 
-  it("размеры укладываются в пределы бэкенда", () => {
-    for (const side of Object.values(PHOTO_SIZE).flat()) {
-      expect(side).toBeGreaterThanOrEqual(600);
-      expect(side).toBeLessThanOrEqual(1600);
-      expect(side % 32).toBe(0);
-    }
-  });
-
-  it("стиль дописывает словами, цену читает в любом виде", () => {
-    expect(promptWithStyle("Кот. ", "Без стиля")).toBe("Кот.");
-    expect(promptWithStyle("Кот.", "Плёнка")).toMatch(/^Кот\. \p{Lu}/u);
+  it("цену читает в любом виде", () => {
     expect(
       [{ flux2_price: "2.00" }, { flux2_price: 3 }, { flux2_price: null }, null].map(photoPriceFrom),
     ).toEqual([2, 3, null, null]);
@@ -56,14 +52,11 @@ describe("заказ бэкенда → фото студии", () => {
 describe("слияние ответа сервера с лентой", () => {
   it("обновляет известные, добавляет новые и сообщает о готовых один раз", () => {
     const queued = toWork(toLivePhoto(order({ status: "pending", result_image: null }))!);
-    const started = [{ ...queued, prompt: "Мой текст", style: "Плёнка", batch: "b" }];
+    const started = [{ ...queued, batch: "b", notify: true }];
     const first = mergeLive(started, [toLivePhoto(order())!, toLivePhoto(order({ id: 8 }))!]);
-    expect(first.finished.map((w) => w.id)).toEqual(["p7"]);
-    expect(first.works.find((w) => w.id === "p7")).toMatchObject({
-      prompt: "Мой текст",
-      batch: "b",
-      fresh: true,
-    });
+    expect(first.finished.map((w) => w.id)).toEqual([7]);
+    expect(first.works.find((w) => w.id === 7)).toMatchObject({ batch: "b", notify: true, fresh: true });
+    expect(first.works.find((w) => w.id === 8)?.fresh).toBeUndefined();
     expect(mergeLive(first.works, [toLivePhoto(order())!]).finished).toEqual([]);
   });
 });
@@ -71,6 +64,14 @@ describe("слияние ответа сервера с лентой", () => {
 describe("отказы бэкенда", () => {
   it("превращает в понятные ошибки", () => {
     const code = (status: number, data: unknown) => toProblem(new BackendRefusal(status, data)).body.code;
+    const refusal = new BackendRefusal(
+      400,
+      { references: ["Upload the file first"] },
+      "POST api/flux2-orders/",
+    );
+    expect(toProblem(refusal).body.backend).toBe(
+      'POST api/flux2-orders/ → 400: {"references":["Upload the file first"]}',
+    );
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect(code(400, { detail: "Недостаточно средств" })).toBe("not_enough_credits");
     expect(code(400, { width: ["Мало"] })).toBe("validation");
@@ -85,7 +86,7 @@ describe("отказы бэкенда", () => {
 describe("настройки и защита", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("адрес бэкенда всегда со слешем, пустой — демо", () => {
+  it("адрес бэкенда всегда со слешем, пустой — не задан", () => {
     vi.stubEnv("KADRO_API_URL", "https://api.example/backend");
     expect(backendUrl()).toBe("https://api.example/backend/");
     vi.stubEnv("KADRO_API_URL", " ");

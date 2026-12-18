@@ -1,49 +1,35 @@
 import type { LivePhoto } from "@/lib/api/contract";
-import type { PhotoWork, Work } from "./types";
+import { isToday } from "./format";
+import type { Work } from "./types";
 
-export const liveId = (id: number) => `p${id}`;
-export const serverId = (work: Work) => (work.origin === "live" ? Number(work.id.slice(1)) : null);
+export const isActive = (w: Work) => w.status === "queued" || w.status === "running";
 
-export function toWork(photo: LivePhoto, previous?: PhotoWork): PhotoWork {
+/** Ответ API → работа. Пачку, уведомление и проявку переносим с прошлой версии. */
+export function toWork(photo: LivePhoto, previous?: Work): Work {
   const justDone = photo.status === "done" && previous !== undefined && previous.status !== "done";
   return {
-    id: liveId(photo.id),
-    origin: "live",
-    mode: "photo",
-    status: photo.status,
-    progress: null,
-    stage: photo.stage,
-    prompt: previous?.prompt ?? photo.prompt,
-    ratio: previous?.ratio ?? photo.ratio,
-    cost: photo.cost,
-    createdAt: photo.createdAt,
-    picture: photo.src ? { kind: "url", src: photo.src } : { kind: "none" },
-    project: null,
-    note: photo.note,
-    seed: null,
-    model: "Авто",
-    style: previous?.style ?? "Без стиля",
-    size: photo.size ?? undefined,
+    ...photo,
     batch: previous?.batch,
     notify: previous?.notify,
     fresh: justDone || (previous?.fresh && photo.status === "done") || undefined,
   };
 }
 
-/** Вливает ответ сервера в ленту: новое добавляет, известное обновляет, демо не трогает. */
-export function mergeLive(works: Work[], photos: LivePhoto[]): { works: Work[]; finished: PhotoWork[] } {
-  const known = new Map(works.filter((w): w is PhotoWork => w.origin === "live").map((w) => [w.id, w]));
-  const finished: PhotoWork[] = [];
+/** Вливает ответ API в список: новое добавляет, известное обновляет, о готовых сообщает один раз. */
+export function mergeLive(works: Work[], photos: LivePhoto[]): { works: Work[]; finished: Work[] } {
+  const known = new Map(works.map((w) => [w.id, w]));
+  const finished: Work[] = [];
   for (const photo of photos) {
-    const previous = known.get(liveId(photo.id));
+    const previous = known.get(photo.id);
     const work = toWork(photo, previous);
-    const wasActive = previous?.status === "queued" || previous?.status === "running";
-    if (wasActive && (work.status === "done" || work.status === "failed")) finished.push(work);
+    if (previous && isActive(previous) && !isActive(work)) finished.push(work);
     known.set(work.id, work);
   }
-  const demo = works.filter((w) => w.origin === "demo");
-  return { works: [...known.values(), ...demo].sort((a, b) => b.createdAt - a.createdAt), finished };
+  return { works: [...known.values()].sort((a, b) => b.createdAt - a.createdAt), finished };
 }
 
-export const activeLive = (works: Work[]) =>
-  works.filter((w) => w.origin === "live" && (w.status === "queued" || w.status === "running"));
+/** Лента — за сегодня; если сегодня пусто, последние работы. */
+export function feedOf(works: Work[]): { items: Work[]; today: boolean } {
+  const today = works.filter((w) => isToday(w.createdAt));
+  return today.length ? { items: today, today: true } : { items: works.slice(0, 8), today: false };
+}

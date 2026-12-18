@@ -1,16 +1,12 @@
 "use client";
-import Link from "next/link";
-import { Avatar } from "@/components/ui/Avatar";
 import { Bolt, Icon, type IconName } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
-import { MODE_LIST, MODES } from "@/lib/studio/modes";
-import { creditCount, isActive, useStudio, type Screen } from "@/store/studio";
+import { isActive } from "@/lib/studio/live";
+import { creditCount, useStudio, type Screen } from "@/store/studio";
 
 export function TopBar() {
-  const mode = useStudio((s) => s.mode);
-  const live = useStudio((s) => s.live);
-  const balance = useStudio((s) => (s.live ? (s.account?.credits ?? null) : s.credits));
-  const failed = useStudio((s) => s.accountState === "error");
+  const balance = useStudio((s) => s.account?.credits ?? null);
+  const problem = useStudio((s) => s.accountProblem);
   const loadAccount = useStudio((s) => s.loadAccount);
   const open = useStudio((s) => s.openDialog);
   return (
@@ -19,10 +15,10 @@ export function TopBar() {
       <div className="top-mid">
         <span>Студия</span>
         <span aria-hidden="true">/</span>
-        <b>{MODES[mode].label}</b>
+        <b>Фото</b>
       </div>
       <div className="bal">
-        {failed ? (
+        {problem ? (
           <button type="button" className="bal-retry" onClick={() => void loadAccount()}>
             Баланс не загрузился. Повторить
           </button>
@@ -35,51 +31,21 @@ export function TopBar() {
             <Bolt />
           </span>
         )}
-        <button type="button" aria-label="Пополнить баланс" onClick={() => open("topup")}>
-          <Icon name="plus" className="m-only" />
-          <span className="lbl">Пополнить</span>
-        </button>
       </div>
-      {live ? (
-        <button className="me" type="button" aria-label="Аккаунт" onClick={() => open("account")}>
-          <Icon name="user" />
-        </button>
-      ) : (
-        <button className="me" type="button" aria-label="Мой образ" onClick={() => open("me")}>
-          <Avatar kind="me" />
-        </button>
-      )}
+      <button className="me" type="button" aria-label="Аккаунт" onClick={() => open("account")}>
+        <Icon name="user" />
+      </button>
     </header>
   );
 }
 
-/** Гость видит, что это показ, и может войти. */
-export function DemoStrip() {
-  const live = useStudio((s) => s.live);
-  if (live) return null;
-  return (
-    <div className="strip">
-      <span>
-        <b>Демо.</b> Картинки и кредиты ненастоящие.
-      </span>
-      <Link className="go" href="/login">
-        Войти
-      </Link>
-    </div>
-  );
-}
-
 export function ModeRail() {
-  const mode = useStudio((s) => s.mode);
-  const setMode = useStudio((s) => s.setMode);
   return (
-    <nav className="rail" aria-label="Режимы">
-      {MODE_LIST.map((m) => (
-        <button type="button" key={m} aria-pressed={m === mode} onClick={() => setMode(m)}>
-          <Icon name={MODES[m].icon} />
-          {MODES[m].label}
-        </button>
-      ))}
+    <nav className="rail" aria-label="Разделы">
+      <button type="button" aria-pressed="true">
+        <Icon name="image" />
+        Фото
+      </button>
       <a className="rail-lib" href="#library">
         <Icon name="library" />
         Библиотека
@@ -97,7 +63,7 @@ const SCREENS: { screen: Screen; icon: IconName; label: string }[] = [
 export function BottomNav() {
   const current = useStudio((s) => s.screen);
   const setScreen = useStudio((s) => s.setScreen);
-  const active = useStudio((s) => s.works.filter(isActive).length + s.reshoots.length);
+  const active = useStudio((s) => s.works.filter(isActive).length);
   return (
     <nav className="bnav" aria-label="Разделы">
       {SCREENS.map(({ screen, icon, label }) => (

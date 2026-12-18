@@ -10,7 +10,7 @@ type Query = Promise<Record<string, string | string[] | undefined>>;
 
 export default function LoginPage({ searchParams }: { searchParams: Query }) {
   return (
-    <AuthBox title="Вход" lead="Войдите, чтобы создавать настоящие кадры и хранить их в библиотеке.">
+    <AuthBox title="Вход" lead="Войдите аккаунтом бэкенда: студия берёт баланс и заказы из его API.">
       <Suspense>
         <Expired query={searchParams} />
       </Suspense>

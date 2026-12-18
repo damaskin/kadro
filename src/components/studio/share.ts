@@ -1,43 +1,29 @@
 import { photoFileUrl } from "@/lib/api/client";
-import { serverId } from "@/lib/studio/live";
-import { plainText } from "@/lib/studio/mentions";
 import type { Work } from "@/lib/studio/types";
 import { toast } from "@/store/toast";
 
-/** Адрес файла результата; null — показывать и отдавать нечего. */
-function fileUrl(work: Work): string | null {
-  const id = serverId(work);
-  if (id !== null) return photoFileUrl(id);
-  if (work.picture.kind === "demo") return `/demo/${work.picture.key}.webp`;
-  return work.picture.kind === "url" ? work.picture.src : null;
-}
-
 const fileName = (work: Work) =>
-  `kadro-${
-    plainText(work.prompt)
+  `kadro-${work.id}-${
+    work.prompt
       .toLowerCase()
       .replace(/[^\p{L}\d]+/gu, "-")
       .slice(0, 40)
-      .replace(/^-|-$/g, "") || "rabota"
+      .replace(/^-|-$/g, "") || "foto"
   }`;
 
 export function download(work: Work) {
-  const url = fileUrl(work);
-  if (!url) return toast("Файла нет: этот результат показан для примера.");
   const a = document.createElement("a");
-  a.href = url;
+  a.href = photoFileUrl(work.id);
   a.download = fileName(work);
   a.click();
-  if (work.origin === "demo")
-    toast("Скачали картинку-пример: ролики и настоящие кадры появятся после подключения.");
 }
 
 export async function share(work: Work) {
-  const url = fileUrl(work);
-  if (!url) return toast("Делиться пока нечем.");
   try {
-    const blob = await (await fetch(url)).blob();
-    const file = new File([blob], `${fileName(work)}.${blob.type.split("/")[1] ?? "webp"}`, {
+    const res = await fetch(photoFileUrl(work.id));
+    if (!res.ok) return toast(`Файл не скачался: наш сервер ответил ${res.status}.`);
+    const blob = await res.blob();
+    const file = new File([blob], `${fileName(work)}.${blob.type.split("/")[1] ?? "jpg"}`, {
       type: blob.type,
     });
     if (navigator.canShare?.({ files: [file] })) {

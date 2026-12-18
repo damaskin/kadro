@@ -1,16 +1,7 @@
 import { z } from "zod";
 import type { LivePhoto } from "@/lib/api/contract";
 import { nearestRatio } from "@/lib/studio/format";
-import { STYLES } from "@/lib/studio/params";
-import type { Ratio, WorkStatus } from "@/lib/studio/types";
-
-/** Размеры в пределах бэкенда (600–1600), стороны кратны 32. */
-export const PHOTO_SIZE: Record<Ratio, [number, number]> = {
-  "1:1": [1024, 1024],
-  "4:5": [1024, 1280],
-  "9:16": [864, 1536],
-  "16:9": [1536, 864],
-};
+import type { WorkStatus } from "@/lib/studio/types";
 
 const money = z.union([z.string(), z.number()]).nullish();
 
@@ -55,7 +46,7 @@ const STATUS: Record<string, { status: WorkStatus; stage: string }> = {
 
 const webUrl = (value: string | null | undefined) => (value && /^https?:\/\//i.test(value) ? value : null);
 
-/** Заказ бэкенда → работа студии; удалённые заказы пропускаем. */
+/** Заказ бэкенда → работа студии; удалённые заказы пропускаем. Незнакомый статус — «в работе». */
 export function toLivePhoto(o: Order): LivePhoto | null {
   if (o.status === "deleted") return null;
   const src = webUrl(o.result_image) ?? webUrl(o.ftp_result_image);
@@ -66,6 +57,7 @@ export function toLivePhoto(o: Order): LivePhoto | null {
   return {
     id: o.id,
     status,
+    apiStatus: o.status,
     stage,
     prompt: o.prompt?.trim() || "Без описания",
     ratio: width && height ? nearestRatio(width, height) : "1:1",
@@ -73,18 +65,8 @@ export function toLivePhoto(o: Order): LivePhoto | null {
     src,
     cost: toNumber(o.order_price),
     createdAt: Date.parse(o.created_at),
-    ...(status === "failed"
-      ? { note: "Не получилось или не прошло проверку. Кредиты за этот кадр должны вернуться." }
-      : {}),
+    ...(status === "failed" ? { note: `Не получилось: заказ в статусе «${o.status}».` } : {}),
   };
-}
-
-/** Промпт для сервера: стиль дописываем словами. */
-export function promptWithStyle(prompt: string, style: string) {
-  const extra = STYLES.find((s) => s.name === style)?.prompt;
-  return extra
-    ? `${prompt.trim().replace(/[.,;\s]+$/, "")}. ${extra[0].toUpperCase()}${extra.slice(1)}`
-    : prompt.trim();
 }
 
 /** `flux2_price` в /costs/ пока null; когда появится — число или строка с десятичной дробью. */

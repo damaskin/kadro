@@ -191,19 +191,7 @@ dialog {
   font: 800 26px/1 var(--fc);
   margin-bottom: 12px;
 }
-.modal ul:not(.packs) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 9px;
-  font-size: 14px;
-  line-height: 1.4;
-}
-.modal li:not(.pack) {
-  display: flex;
-  gap: 10px;
-}
+
 .modal li .ic {
   width: 17px;
   height: 17px;
@@ -235,39 +223,7 @@ dialog {
   border-color: var(--accent);
   color: var(--accent-ink);
 }
-.packs {
-  display: grid;
-  gap: 6px;
-  margin-top: 12px;
-}
-.pack {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 50px;
-  padding: 0 14px;
-  border-radius: 7px;
-  border: 1px solid var(--line-2);
-  font-size: 15px;
-}
-.pack b {
-  font: 700 18px/1 var(--fc);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-.pack b .bolt {
-  color: var(--accent);
-}
-.dlg-note {
-  margin-top: 10px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
+
 .bnav {
   display: none;
-}
-.packs {
-  padding: 0;
-  list-style: none;
 }

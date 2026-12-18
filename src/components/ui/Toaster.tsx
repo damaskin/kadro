@@ -10,7 +10,10 @@ export function Toaster() {
   if (toast && toast !== shown) setShown(toast);
   return (
     <div className={`toast${toast ? " on" : ""}`} role="status" aria-live="polite">
-      <span>{shown?.text}</span>
+      <span>
+        {shown?.text}
+        {shown?.detail && <code className="api-said">Ответ API: {shown.detail}</code>}
+      </span>
       {shown?.action && (
         <button
           type="button"

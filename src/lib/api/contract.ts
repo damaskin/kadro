@@ -12,6 +12,8 @@ export interface Account {
 export interface LivePhoto {
   id: number;
   status: WorkStatus;
+  /** Статус заказа в API как есть: pending, completed, error_gen… */
+  apiStatus: string;
   stage: string;
   prompt: string;
   ratio: Ratio;
@@ -30,7 +32,6 @@ export interface PhotoPage {
 
 export interface CreatePhotos {
   prompt: string;
-  style: string;
   ratio: Ratio;
   count: number;
 }
@@ -59,4 +60,6 @@ export interface ApiProblem {
   message: string;
   /** Ошибки полей формы: имя поля → текст. */
   fields?: Record<string, string>;
+  /** Что ответил бэкенд, как есть: запрос, код, тело. Чтобы было что переслать его разработчикам. */
+  backend?: string;
 }

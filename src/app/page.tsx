@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StudioLoader } from "@/components/studio/StudioLoader";
 import { StudioSkeleton } from "@/components/studio/StudioSkeleton";
@@ -11,6 +12,8 @@ export default function Page() {
   );
 }
 
+/** Без входа в студии нечего показать: всё в ней приходит из API. */
 async function Entry() {
-  return <StudioLoader live={await hasSession()} />;
+  if (!(await hasSession())) redirect("/login");
+  return <StudioLoader />;
 }

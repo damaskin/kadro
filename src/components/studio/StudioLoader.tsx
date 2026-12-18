@@ -8,6 +8,6 @@ import { StudioSkeleton } from "./StudioSkeleton";
  */
 const Studio = dynamic(() => import("./Studio"), { ssr: false, loading: () => <StudioSkeleton /> });
 
-export function StudioLoader({ live }: { live: boolean }) {
-  return <Studio live={live} />;
+export function StudioLoader() {
+  return <Studio />;
 }
