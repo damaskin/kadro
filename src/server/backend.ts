@@ -23,7 +23,7 @@ export class BackendRefusal extends Error {
 }
 
 interface CallInit {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string;
   timeoutMs?: number;
@@ -33,8 +33,9 @@ export async function callBackend(path: string, init: CallInit = {}): Promise<un
   const base = backendUrl();
   if (!base) throw new Problem("not_configured", "Не задан адрес API: впишите KADRO_API_URL в .env.local.");
   const request = `${init.method ?? "GET"} ${path}`;
+  const isForm = init.body instanceof FormData;
   const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": "ru" };
-  if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  if (init.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
 
   let res: Response;
@@ -42,7 +43,8 @@ export async function callBackend(path: string, init: CallInit = {}): Promise<un
     res = await fetch(base + path, {
       method: init.method ?? "GET",
       headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body:
+        init.body === undefined ? undefined : isForm ? (init.body as FormData) : JSON.stringify(init.body),
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(init.timeoutMs ?? 20_000),
@@ -100,10 +102,17 @@ export function toProblem(e: BackendRefusal): Problem {
   if (e.status === 429)
     return new Problem("too_many", "Слишком много запросов. Подождите минуту.", undefined, said);
   if (e.status === 400 && fields.references) {
-    // Стенд на 16.12.2026 не берёт заказ фото без загруженного снимка (docs/BACKEND.md).
+    if (/not found/i.test(fields.references)) {
+      return new Problem(
+        "needs_picture",
+        "Выбранный референс не найден на сервере. Загрузите снимок заново или выберите другой.",
+        undefined,
+        said,
+      );
+    }
     return new Problem(
       "needs_picture",
-      "Бэкенд не принимает фото по одному тексту: ему нужен загруженный снимок.",
+      "Для создания фото нужен загруженный референс: выберите снимок в блоке «Референсы» выше.",
       undefined,
       said,
     );

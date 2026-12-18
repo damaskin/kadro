@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BackendRefusal, callBackend, toProblem } from "@/server/backend";
 import { assertSameOrigin, email, newPassword, readBody } from "@/server/input";
+import { isMockMode, mockService } from "@/server/mock/store";
 import { Problem, route } from "@/server/problem";
 import { startSession } from "@/server/session";
 
@@ -9,6 +10,10 @@ const Body = z.object({ email, password: newPassword });
 export const POST = route(async (request: Request) => {
   assertSameOrigin(request);
   const body = await readBody(request, Body);
+  if (isMockMode()) {
+    const tokens = mockService.register(body.email, body.password);
+    return Response.json({ signedIn: await startSession(request, tokens) });
+  }
   const domain = process.env.KADRO_API_DOMAIN?.trim();
   let created: unknown;
   try {
@@ -26,6 +31,5 @@ export const POST = route(async (request: Request) => {
     }
     throw problem;
   }
-  // Подтверждать почту бэкенд не требует: вход работает сразу.
   return Response.json({ signedIn: await startSession(request, created) });
 });

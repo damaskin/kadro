@@ -1,23 +1,35 @@
 import type { NextConfig } from "next";
 
+const isStatic = process.env.NEXT_PUBLIC_STATIC_EXPORT === "1";
+const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  ...(isStatic
+    ? {
+        output: "export",
+        trailingSlash: true,
+        ...(basePath ? { basePath } : {}),
+        images: { unoptimized: true },
+      }
+    : {
+        cacheComponents: true,
+        partialPrefetching: true,
+        images: { formats: ["image/webp"], minimumCacheTTL: 86_400 },
+        headers: async () => [
+          {
+            source: "/:path*",
+            headers: [
+              { key: "X-Content-Type-Options", value: "nosniff" },
+              { key: "X-Frame-Options", value: "DENY" },
+              { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+            ],
+          },
+        ],
+      }),
   poweredByHeader: false,
   devIndicators: false,
   // Открыть dev-сервер с телефона: домашняя сеть и Tailscale.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "100.*.*.*"],
-  images: { formats: ["image/webp"], minimumCacheTTL: 86_400 },
-  headers: async () => [
-    {
-      source: "/:path*",
-      headers: [
-        { key: "X-Content-Type-Options", value: "nosniff" },
-        { key: "X-Frame-Options", value: "DENY" },
-        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      ],
-    },
-  ],
 };
 
 export default nextConfig;

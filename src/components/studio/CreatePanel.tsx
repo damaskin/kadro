@@ -1,50 +1,106 @@
 "use client";
+import Image from "next/image";
 import { useRef } from "react";
 import { Bolt, Icon } from "@/components/ui/Icon";
+import { assetUrl } from "@/lib/navigation";
+import { MODE_LIST, MODES } from "@/lib/studio/modes";
 import { paramsSummary, PROMPT_LIMIT } from "@/lib/studio/params";
-import { creditCount, currentPrice, useStudio } from "@/store/studio";
+import { scenePrice, videoPrice } from "@/lib/studio/pricing";
+import { PRESETS } from "@/lib/studio/presets";
+import type { Quality } from "@/lib/studio/types";
+import { creditCount, currentPrice, isBuilding, useStudio } from "@/store/studio";
+import { Faces } from "./Faces";
 import { useAttention, usePhone } from "./hooks";
 import { Params } from "./Params";
-import { ApiSaid } from "./ProblemNote";
-import { PromptField } from "./PromptField";
+import { PromptField, type PromptHandle } from "./PromptField";
+import { SeriesForm } from "./SeriesForm";
+import { FaceTarget, PhotoUploads, VideoUploads } from "./Uploads";
+
+const REFUND = "Не получилось или не прошло модерацию — кредиты вернутся автоматически.";
 
 export function CreatePanel() {
+  const mode = useStudio((s) => s.mode);
+  const free = useStudio((s) => !s.live && !s.freeUsed);
   const create = useStudio((s) => s.create);
   const phone = usePhone();
+  const info = MODES[mode];
   return (
     <section
       className="panel"
       aria-label="Создание"
       onKeyDown={(e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !(e.target as HTMLElement).closest(".clip-ed")) {
           e.preventDefault();
           create();
         }
       }}
     >
       <div className="panel-scroll">
+        <ModeTabs />
         <div className="mode-head">
-          <h1>Фото</h1>
-          <p>Опишите кадр. Заказ уйдёт в API бэкенда, результат сохранится в библиотеке.</p>
+          <h1>{info.label}</h1>
+          <p>{info.lead}</p>
         </div>
-        <Prompt />
-        {phone ? <ParamsSummary /> : <Params />}
+        {free && (
+          <div className="promo">
+            <Icon name="gift" />
+            <b>Первая генерация бесплатно</b>
+            <small>в любом режиме</small>
+          </div>
+        )}
+
+        {mode === "photo" && <PhotoUploads />}
+        {mode === "video" && <VideoUploads />}
+        {mode === "face" && (
+          <>
+            <Faces />
+            <FaceTarget />
+          </>
+        )}
+        {mode === "series" ? <SeriesForm /> : <Prompt key={mode} />}
+
+        {phone ? (
+          <>
+            <ParamsSummary />
+            <p className="refund">{REFUND}</p>
+          </>
+        ) : (
+          <Params />
+        )}
+        <Presets />
       </div>
       <PanelFooter />
     </section>
   );
 }
 
+function ModeTabs() {
+  const mode = useStudio((s) => s.mode);
+  const setMode = useStudio((s) => s.setMode);
+  return (
+    <div className="segbar" role="group" aria-label="Режим">
+      {MODE_LIST.map((m) => (
+        <button type="button" key={m} aria-pressed={m === mode} onClick={() => setMode(m)}>
+          {MODES[m].label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Prompt() {
-  const value = useStudio((s) => s.prompt);
+  const mode = useStudio((s) => s.mode);
+  const value = useStudio((s) => s.prompts[s.mode]);
   const error = useStudio((s) => s.promptError);
   const setPrompt = useStudio((s) => s.setPrompt);
   const field = useRef<HTMLTextAreaElement>(null);
+  const handle = useRef<PromptHandle>(null);
   const box = useAttention<HTMLDivElement>("prompt", field);
+  const info = MODES[mode];
   return (
     <div className="blk">
       <div className="blk-h">
-        <label htmlFor="prompt">Что на кадре</label>
+        <label htmlFor="prompt">{info.promptLabel}</label>
         <span className="aux num">
           {value.length} / {PROMPT_LIMIT}
         </span>
@@ -54,27 +110,36 @@ function Prompt() {
           id="prompt"
           value={value}
           onChange={setPrompt}
-          placeholder="Например: рыжий кот сидит у витрины кофейни, мягкий дневной свет"
+          placeholder={info.placeholder}
           fieldRef={field}
+          handle={handle}
+          mentions
           limit={PROMPT_LIMIT}
           invalid={error !== null}
-          describedBy={error ? "prompt-error" : undefined}
+          describedBy={error ? "prompt-error" : "prompt-hint"}
         />
-      </div>
-      {error && (
-        <div className="pf-err" id="prompt-error" role="alert">
-          <Icon name="alert" />
-          <span>
-            {error.message}
-            <ApiSaid problem={error} />
+        <div className="pf-bar">
+          <button type="button" className="chipbtn" onClick={() => handle.current?.mention()}>
+            <Icon name="at" />
+            Персонаж
+          </button>
+          <span className="pf-hint" id="prompt-hint">
+            @ — позвать «Мой образ» или персонажа
           </span>
         </div>
+      </div>
+      {error && (
+        <p className="pf-err" id="prompt-error" role="alert">
+          <Icon name="alert" />
+          <span>{error}</span>
+        </p>
       )}
     </div>
   );
 }
 
 function ParamsSummary() {
+  const mode = useStudio((s) => s.mode);
   const params = useStudio((s) => s.params);
   const open = useStudio((s) => s.openSheet);
   return (
@@ -82,17 +147,100 @@ function ParamsSummary() {
       <Icon name="sliders" />
       <span>
         <b>Параметры</b>
-        <small>{paramsSummary(params)}</small>
+        <small>{paramsSummary(mode, params, false)}</small>
       </span>
       <Icon name="chevr" />
     </button>
   );
 }
 
+function Presets() {
+  const mode = useStudio((s) => s.mode);
+  const apply = useStudio((s) => s.applyPreset);
+  const ownIdea = useStudio((s) => s.ownIdea);
+  const { own, presetsTitle } = MODES[mode];
+  return (
+    <div className="blk">
+      <div className="blk-h">
+        <h2>{presetsTitle}</h2>
+      </div>
+      <div className="presets">
+        {/* В замене лица своё фото загружают слотом выше. */}
+        {mode !== "face" && (
+          <article className="pre own">
+            <Icon name="pen" />
+            <h3 className="pre-t">{own.title}</h3>
+            <p>{own.text}</p>
+            <button type="button" className="pre-use" onClick={ownIdea}>
+              {own.action}
+            </button>
+          </article>
+        )}
+        {PRESETS[mode].map((p) => (
+          <article className="pre" key={p.title}>
+            <Image
+              src={assetUrl(`/demo/${p.picture}.webp`)}
+              alt=""
+              fill
+              sizes="(max-width: 899px) 46vw, 172px"
+            />
+            <h3 className="pre-t">{p.title}</h3>
+            <button
+              type="button"
+              className="pre-use"
+              aria-label={`Использовать: ${p.title}`}
+              onClick={() => apply(p)}
+            >
+              Использовать
+            </button>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function QualityRow({ mode }: { mode: "video" | "series" }) {
+  const params = useStudio((s) => s.params);
+  const setParam = useStudio((s) => s.setParam);
+  const { quality } = params[mode];
+  const { duration, model } = params.video;
+  const price = (q: Quality) => (mode === "video" ? videoPrice(duration, q, model) : scenePrice(q));
+  const options: { value: Quality; title: string; size: string }[] = [
+    { value: "draft", title: "Черновик", size: "480p" },
+    { value: "final", title: "Финал", size: "1080p" },
+  ];
+  return (
+    <div className="qrow" role="radiogroup" aria-label="Качество">
+      {options.map((o) => (
+        <label className="qopt" key={o.value}>
+          <input
+            type="radio"
+            className="vh"
+            name="quality"
+            checked={quality === o.value}
+            onChange={() => setParam(mode, { quality: o.value })}
+          />
+          <span>
+            <b>{o.title}</b>
+            <small>
+              {o.size}, {price(o.value)} <Bolt />
+              <span className="vh">кредитов</span>
+              {mode === "series" && " за сцену"}
+            </small>
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 function PanelFooter() {
+  const mode = useStudio((s) => s.mode);
   const openSheet = useStudio((s) => s.openSheet);
   return (
     <div className="panel-foot">
+      {(mode === "video" || mode === "series") && <QualityRow mode={mode} />}
       <div className="foot-row">
         <button
           type="button"
@@ -106,6 +254,7 @@ function PanelFooter() {
         <CreateButton />
       </div>
       <FootMeta />
+      <p className="refund d-only">{REFUND}</p>
     </div>
   );
 }
@@ -114,11 +263,29 @@ function CreateButton() {
   const price = useStudio(currentPrice);
   const create = useStudio((s) => s.create);
   const submitting = useStudio((s) => s.submitting);
-  if (submitting) {
+  const building = useStudio((s) => s.mode === "series" && (isBuilding(s) || s.reshoots.length > 0));
+  const label = useStudio((s) => {
+    if (s.mode !== "series") return "Создать";
+    const { scenes } = s.series;
+    if (scenes.every((x) => x.state === "sketch")) return "Собрать серию";
+    if (s.params.series.quality === "final" && scenes.some((x) => x.state === "draft"))
+      return "Собрать финал";
+    return "Пересобрать серию";
+  });
+
+  if (submitting || building) {
     return (
       <button type="button" className="create" aria-disabled="true">
         <span className="spin" aria-hidden="true" />
-        <span>Отправляем…</span>
+        <span>{building ? "Собираем серию…" : "Отправляем…"}</span>
+      </button>
+    );
+  }
+  if (price === 0) {
+    return (
+      <button type="button" className="create" onClick={create}>
+        <Icon name="skip" />
+        <span>Следующая серия</span>
       </button>
     );
   }
@@ -127,9 +294,9 @@ function CreateButton() {
       type="button"
       className="create"
       onClick={create}
-      aria-label={price === null ? "Создать" : `Создать за ${creditCount(price)}`}
+      aria-label={price === null ? label : `${label} за ${creditCount(price)}`}
     >
-      <span>Создать</span>
+      <span>{label}</span>
       {price !== null && (
         <>
           <span aria-hidden="true">·</span>
@@ -143,16 +310,19 @@ function CreateButton() {
 }
 
 function FootMeta() {
-  const account = useStudio((s) => s.account);
+  const live = useStudio((s) => s.live);
+  const balance = useStudio((s) => (s.live ? (s.account?.credits ?? null) : s.credits));
+  const free = useStudio((s) => !s.live && !s.freeUsed);
   return (
     <div className="foot-meta">
       <span>
-        {account === null ? (
-          "Узнаём баланс…"
+        {free ? (
+          "Первая генерация бесплатно"
+        ) : balance === null ? (
+          live && "Узнаём баланс…"
         ) : (
           <>
-            На балансе {account.credits} <Bolt />
-            {account.photoPrice === null && ". Цену фото API не отдал"}
+            На балансе {balance} <Bolt />
           </>
         )}
       </span>

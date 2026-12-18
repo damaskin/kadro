@@ -111,3 +111,6 @@ a {
 [hidden] {
   display: none !important;
 }
+.m-only {
+  display: none;
+}

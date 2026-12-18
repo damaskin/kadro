@@ -3,8 +3,14 @@ import type { Ratio, WorkStatus } from "@/lib/studio/types";
 
 export interface Account {
   email: string;
+  /** Имя пользователя из профиля API; null — если не задано. */
+  username: string | null;
+  /** Подтверждена ли почта по данным профиля API; null — профиль не отдал поле. */
+  emailVerified: boolean | null;
   /** Сколько кредитов можно потратить сейчас (без замороженных). */
   credits: number;
+  /** Заморожено под заказы в работе (points − available_balance). */
+  frozenCredits: number;
   /** Цена одного фото; null — на бэкенде ещё не настроена. */
   photoPrice: number | null;
 }
@@ -21,7 +27,27 @@ export interface LivePhoto {
   src: string | null;
   cost: number | null;
   createdAt: number;
+  /** Просмотрен ли готовый заказ на бэкенде (is_viewed). */
+  viewed: boolean;
+  /** Ссылки на исходные снимки-референсы заказа, если API их вернул. */
+  references: string[];
   note?: string;
+}
+
+export interface ClientFileItem {
+  id: number;
+  url: string;
+  previewUrl: string | null;
+  origin: string;
+  favorite: boolean;
+  width: number | null;
+  height: number | null;
+  createdAt: number;
+}
+
+export interface ClientFiles {
+  keepDays: number | null;
+  items: ClientFileItem[];
 }
 
 export interface PhotoPage {
@@ -34,6 +60,9 @@ export interface CreatePhotos {
   prompt: string;
   ratio: Ratio;
   count: number;
+  style?: string;
+  /** ID загруженных файлов из /api/client_files/ (референсы). */
+  referenceIds?: number[];
 }
 
 export interface CreatedPhotos {

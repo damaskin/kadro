@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthBox } from "@/components/auth/AuthBox";
+import { ExpiredNotice } from "@/components/auth/ExpiredNotice";
 import { LoginForm } from "@/components/auth/LoginForm";
 
 export const metadata: Metadata = { title: "Вход" };
 
-type Query = Promise<Record<string, string | string[] | undefined>>;
-
-export default function LoginPage({ searchParams }: { searchParams: Query }) {
+export default function LoginPage() {
   return (
-    <AuthBox title="Вход" lead="Войдите аккаунтом бэкенда: студия берёт баланс и заказы из его API.">
+    <AuthBox
+      title="Вход"
+      lead="Войдите, чтобы сохранять заказы, референсы и баланс — или сразу нажмите «Войти в демо-аккаунт»."
+    >
       <Suspense>
-        <Expired query={searchParams} />
+        <ExpiredNotice />
       </Suspense>
       <LoginForm />
       <p className="links">
@@ -20,14 +22,5 @@ export default function LoginPage({ searchParams }: { searchParams: Query }) {
         <Link href="/recover">Забыли пароль?</Link>
       </p>
     </AuthBox>
-  );
-}
-
-async function Expired({ query }: { query: Query }) {
-  if (!(await query).expired) return null;
-  return (
-    <p className="notice" role="status">
-      Вы давно не заходили, вход закончился. Черновик промпта сохранён.
-    </p>
   );
 }

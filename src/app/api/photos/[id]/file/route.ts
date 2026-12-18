@@ -1,4 +1,5 @@
 import { callBackend } from "@/server/backend";
+import { isMockMode, mockService } from "@/server/mock/store";
 import { parseOrder, toLivePhoto } from "@/server/photos";
 import { Problem, route } from "@/server/problem";
 import { asUser } from "@/server/session";
@@ -7,10 +8,20 @@ type Context = { params: Promise<{ id: string }> };
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-/** Скачивание через наш домен: у файлового хоста нет CORS, а «Сохранить» должно работать. */
+/** Скачивание через наш домен: «Сохранить» работает без проблем с CORS. */
 export const GET = route(async (request: Request, { params }: Context) => {
   const { id } = await params;
   if (!/^\d+$/.test(id)) throw new Problem("not_found", "Такой работы нет.");
+  if (isMockMode()) {
+    const { bytes, type, ext } = await asUser(request, (token) => mockService.photoBytes(token, Number(id)));
+    return new Response(new Uint8Array(bytes), {
+      headers: {
+        "Content-Type": type,
+        "Content-Disposition": `attachment; filename="kadro-${id}.${ext}"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
   const photo = toLivePhoto(
     parseOrder(await asUser(request, (token) => callBackend(`api/flux2_orders/${id}/`, { token }))),
   );

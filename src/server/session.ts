@@ -2,11 +2,11 @@ import "server-only";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { BackendRefusal, callBackend, toProblem } from "./backend";
+import { isMockMode, mockService } from "./mock/store";
 import { Problem } from "./problem";
 
 /**
- * Токены бэкенда живут только здесь, в HttpOnly-куках нашего домена: скрипты страницы
- * их не видят. Сам бэкенд отдаёт токен ещё и в открытой куке — её мы не пересылаем.
+ * Токены живут в HttpOnly-куках нашего домена: скрипты страницы их не видят.
  */
 const ACCESS = "kadro_at";
 const REFRESH = "kadro_rt";
@@ -35,7 +35,7 @@ export async function clearSession() {
   jar.delete(REFRESH);
 }
 
-/** Бэкенд отдаёт токены прямо в ответе на регистрацию: если они есть, человек сразу входит. */
+/** Сохраняет токены в HttpOnly-куках (например, сразу после регистрации). */
 export async function startSession(request: Request, data: unknown): Promise<boolean> {
   const tokens = Tokens.safeParse(data);
   if (tokens.success) await store(tokens.data, isHttps(request));
@@ -43,6 +43,10 @@ export async function startSession(request: Request, data: unknown): Promise<boo
 }
 
 export async function signIn(request: Request, email: string, password: string) {
+  if (isMockMode()) {
+    await store(mockService.signIn(email, password), isHttps(request));
+    return;
+  }
   try {
     const data = await callBackend("api/jwt/create/", { method: "POST", body: { email, password } });
     await store(Tokens.parse(data), isHttps(request));
@@ -59,17 +63,15 @@ export async function signOut() {
   const token = (await cookies()).get(ACCESS)?.value;
   await clearSession();
   if (!token) return;
-  // Выход на нашей стороне уже случился; отказ бэкенда его не отменяет.
+  if (isMockMode()) {
+    mockService.signOut(token);
+    return;
+  }
   await callBackend("api/logout/", { method: "POST", body: {}, token, timeoutMs: 5_000 }).catch(
     () => undefined,
   );
 }
 
-/**
- * Страница шлёт запросы пачкой, и просроченный токен они замечают одновременно. Обновляем один
- * раз на всех: если бэкенд гасит использованный refresh, второе обновление выкинуло бы на вход.
- * Ответ держим ещё немного для опоздавших, ушедших со старой кукой.
- */
 const renewals = new Map<string, Promise<z.infer<typeof Tokens>>>();
 const LATECOMERS_MS = 10_000;
 
@@ -88,6 +90,12 @@ function renewOnce(refresh: string) {
 async function renew(request: Request): Promise<string | null> {
   const refresh = (await cookies()).get(REFRESH)?.value;
   if (!refresh) return null;
+  if (isMockMode()) {
+    const tokens = mockService.refresh(refresh);
+    if (!tokens) return null;
+    await store(tokens, isHttps(request));
+    return tokens.access;
+  }
   try {
     const tokens = await renewOnce(refresh);
     await store(tokens, isHttps(request));
@@ -109,8 +117,13 @@ export async function asUser<T>(request: Request, run: (token: string) => Promis
   try {
     return await run(token);
   } catch (e) {
-    if (!(e instanceof BackendRefusal)) throw e;
-    if (e.status !== 401) throw toProblem(e);
+    if (isMockMode() && e instanceof Problem && e.body.code === "unauthorized") {
+      // Попробуем обновить mock-токен, если сессия пережила перезагрузку.
+    } else if (e instanceof BackendRefusal) {
+      if (e.status !== 401) throw toProblem(e);
+    } else {
+      throw e;
+    }
   }
   token = await renew(request);
   if (!token) throw await expired();
@@ -118,6 +131,7 @@ export async function asUser<T>(request: Request, run: (token: string) => Promis
     return await run(token);
   } catch (e) {
     if (e instanceof BackendRefusal && e.status === 401) throw await expired();
+    if (isMockMode() && e instanceof Problem && e.body.code === "unauthorized") throw await expired();
     throw e instanceof BackendRefusal ? toProblem(e) : e;
   }
 }

@@ -16,7 +16,39 @@
   color: var(--muted);
   font-size: 13px;
 }
-
+.sec-h .right {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.howto {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 14px;
+  align-items: start;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.howto ol {
+  display: contents;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.howto li {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.howto li i {
+  font: 800 22px/1 var(--fc);
+  font-style: normal;
+  color: var(--accent);
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
@@ -47,7 +79,9 @@
   height: 100%;
   object-fit: cover;
 }
-
+.card .comp .fig {
+  height: 70%;
+}
 .badge {
   position: absolute;
   z-index: 3;
@@ -70,7 +104,28 @@
   left: 6px;
   top: 6px;
 }
-
+.b-br {
+  right: 6px;
+  bottom: 6px;
+}
+.b-bl {
+  left: 6px;
+  bottom: 6px;
+}
+.b-tr {
+  right: 6px;
+  top: 6px;
+}
+.badge.ai2::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.badge.dr {
+  color: var(--muted);
+}
 .card.q {
   display: flex;
   flex-direction: column;
@@ -179,7 +234,15 @@
   max-width: 200px;
   height: 34px;
 }
-
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.filters .seg span {
+  height: 34px;
+}
 .lib-list {
   list-style: none;
   margin: 0;
@@ -215,7 +278,9 @@
   place-items: center;
   color: var(--muted);
 }
-
+.lr-th .comp .fig {
+  height: 72%;
+}
 .lr-main {
   min-width: 0;
 }
@@ -344,6 +409,17 @@
   aspect-ratio: 4/5;
   animation: ghost 1.3s ease-in-out infinite alternate;
 }
+.lib-files {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.lib-files h3 {
+  font: 800 20px/1 var(--fc);
+}
+.lr-file {
+  grid-template-columns: 56px minmax(0, 1fr) 112px auto;
+}
 @keyframes ghost {
   to {
     opacity: 0.45;
@@ -351,30 +427,4 @@
 }
 .lib-empty .act {
   margin-top: 12px;
-}
-
-/* Ответ API как есть: его выделяют и пересылают разработчикам бэкенда. */
-.api-said {
-  display: block;
-  margin-top: 6px;
-  padding: 6px 8px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.28);
-  font:
-    12px/1.45 ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-  color: inherit;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  user-select: text;
-  -webkit-user-select: text;
-}
-.toast .api-said {
-  background: rgba(0, 0, 0, 0.08);
-}
-.works-note > span {
-  flex: 1 1 260px;
-  min-width: 0;
 }

@@ -7,6 +7,20 @@ export const RATIO: Record<Ratio, [number, number]> = {
   "16:9": [16, 9],
 };
 
+export const SIZE: Record<Ratio, string> = {
+  "1:1": "1080×1080",
+  "4:5": "1080×1350",
+  "9:16": "1080×1920",
+  "16:9": "1920×1080",
+};
+
+export const SIZE_DRAFT: Record<Ratio, string> = {
+  "1:1": "480×480",
+  "4:5": "480×600",
+  "9:16": "480×854",
+  "16:9": "854×480",
+};
+
 export const ratioValue = (r: Ratio) => RATIO[r][0] / RATIO[r][1];
 
 /** Ближайший из форматов студии: сервер хранит размеры, а не формат. */
@@ -35,6 +49,16 @@ export function plural(n: number, one: string, few: string, many: string) {
 export const clock = (sec: number) =>
   `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 
+/** Таймкод в углу видоискателя: ЧЧ:ММ:СС:КК, 24 кадра. */
+export function timecode(t: number) {
+  const s = Math.floor(t);
+  const f = Math.floor((t - s) * 24);
+  return `00:${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}:${String(f).padStart(2, "0")}`;
+}
+
+export const etaText = (sec: number) =>
+  sec < 60 ? `~${sec} с` : `~${Math.floor(sec / 60)} мин${sec % 60 ? ` ${sec % 60} с` : ""}`;
+
 const time = new Intl.DateTimeFormat("ru", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("ru", { day: "numeric", month: "short" });
 
@@ -49,3 +73,5 @@ export function whenText(ms: number, now = Date.now()) {
   if (days === 1) return `Вчера, ${t}`;
   return `${date.format(ms).replace(".", "")}, ${t}`;
 }
+
+export const megabytes = (bytes: number) => bytes / 1_048_576;

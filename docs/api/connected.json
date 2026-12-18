@@ -2,7 +2,7 @@
   "swagger": "2.0",
   "info": {
     "title": "Запросы, которые использует Kadro",
-    "version": "2026-12-16"
+    "version": "2026-12-18"
   },
   "basePath": "/backend",
   "consumes": [
@@ -162,6 +162,97 @@
           "api"
         ]
       },
+      "put": {
+        "operationId": "api_users_me_update",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/User"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "patch": {
+        "operationId": "api_users_me_partial_update",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/User"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "delete": {
+        "operationId": "api_users_me_delete",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/users/activation/": {
+      "post": {
+        "operationId": "api_users_activation",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Activation"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/Activation"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
       "parameters": []
     },
     "/api/users/reset_password/": {
@@ -184,6 +275,91 @@
             "schema": {
               "$ref": "#/definitions/SendEmailReset"
             }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/users/reset_password_confirm/": {
+      "post": {
+        "operationId": "api_users_reset_password_confirm",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PasswordResetConfirmRetype"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/PasswordResetConfirmRetype"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/users/set_password/": {
+      "post": {
+        "operationId": "api_users_set_password",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SetPassword"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/SetPassword"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/profile/": {
+      "get": {
+        "operationId": "api_profile_list",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "patch": {
+        "operationId": "api_profile_partial_update",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
           }
         },
         "tags": [
@@ -339,44 +515,280 @@
           "type": "string"
         }
       ]
+    },
+    "/api/flux2_orders/mark-viewed/{id}/": {
+      "patch": {
+        "operationId": "api_flux2_orders_mark-viewed_partial_update",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/Flux2Order"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/Flux2Order"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    "/api/client_files/": {
+      "get": {
+        "operationId": "api_client_files_list",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ClientFile"
+              }
+            }
+          }
+        },
+        "consumes": [
+          "multipart/form-data",
+          "application/x-www-form-urlencoded"
+        ],
+        "tags": [
+          "api"
+        ]
+      },
+      "post": {
+        "operationId": "api_client_files_create",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/ClientFile"
+            }
+          }
+        },
+        "consumes": [
+          "multipart/form-data",
+          "application/x-www-form-urlencoded"
+        ],
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": []
+    },
+    "/api/client_files/{id}/": {
+      "get": {
+        "operationId": "api_client_files_read",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/ClientFile"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "delete": {
+        "operationId": "api_client_files_delete",
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
+    },
+    "/api/client_files/{id}/favorite/": {
+      "patch": {
+        "operationId": "api_client_files_favorite_partial_update",
+        "description": "",
+        "parameters": [
+          {
+            "name": "data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ClientFile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/ClientFile"
+            }
+          }
+        },
+        "tags": [
+          "api"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ]
     }
   },
   "definitions": {
-    "TokenObtainPair": {
+    "Activation": {
       "required": [
-        "email",
-        "password"
+        "uid",
+        "token"
       ],
       "type": "object",
       "properties": {
-        "email": {
-          "title": "Email",
+        "uid": {
+          "title": "Uid",
           "type": "string",
           "minLength": 1
         },
-        "password": {
-          "title": "Password",
+        "token": {
+          "title": "Token",
           "type": "string",
           "minLength": 1
         }
       }
     },
-    "TokenRefresh": {
-      "required": [
-        "refresh"
-      ],
+    "ClientFile": {
       "type": "object",
       "properties": {
-        "refresh": {
-          "title": "Refresh",
-          "type": "string",
-          "minLength": 1
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
         },
-        "access": {
-          "title": "Access",
+        "public_url": {
+          "title": "Public url",
           "type": "string",
+          "readOnly": true
+        },
+        "kind": {
+          "title": "Вид",
+          "type": "string",
+          "enum": [
+            "photo",
+            "video"
+          ],
+          "readOnly": true
+        },
+        "origin": {
+          "title": "Назначение",
+          "type": "string",
+          "enum": [
+            "source",
+            "result",
+            "age_frame",
+            "poster",
+            "preview"
+          ],
+          "readOnly": true
+        },
+        "age_checked": {
+          "title": "Возраст проверен",
+          "type": "boolean",
+          "readOnly": true
+        },
+        "contains_minors": {
+          "title": "Есть несовершеннолетние",
+          "type": "boolean",
+          "readOnly": true
+        },
+        "face_not_detected": {
+          "title": "Face not detected",
+          "type": "boolean",
+          "readOnly": true
+        },
+        "is_favorite": {
+          "title": "Избранное",
+          "type": "boolean",
+          "readOnly": true
+        },
+        "is_merge_result": {
+          "title": "Результат слияния",
+          "type": "boolean",
+          "readOnly": true
+        },
+        "width": {
+          "title": "Ширина",
+          "type": "integer",
           "readOnly": true,
-          "minLength": 1
+          "x-nullable": true
+        },
+        "height": {
+          "title": "Высота",
+          "type": "integer",
+          "readOnly": true,
+          "x-nullable": true
+        },
+        "duration": {
+          "title": "Длительность, с",
+          "type": "number",
+          "readOnly": true,
+          "x-nullable": true
+        },
+        "meta_ready": {
+          "title": "Метаданные сняты",
+          "type": "boolean",
+          "readOnly": true
+        },
+        "poster_url": {
+          "title": "Poster url",
+          "type": "string",
+          "readOnly": true
+        },
+        "preview_url": {
+          "title": "Preview url",
+          "type": "string",
+          "readOnly": true
+        },
+        "created_at": {
+          "title": "Created at",
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
         }
       }
     },
@@ -427,37 +839,6 @@
           "type": "string",
           "maxLength": 6,
           "x-nullable": true
-        }
-      }
-    },
-    "User": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "title": "ID",
-          "type": "integer",
-          "readOnly": true
-        },
-        "email": {
-          "title": "Email",
-          "type": "string",
-          "format": "email",
-          "readOnly": true,
-          "minLength": 1
-        }
-      }
-    },
-    "SendEmailReset": {
-      "required": [
-        "email"
-      ],
-      "type": "object",
-      "properties": {
-        "email": {
-          "title": "Email",
-          "type": "string",
-          "format": "email",
-          "minLength": 1
         }
       }
     },
@@ -644,6 +1025,37 @@
         }
       }
     },
+    "PasswordResetConfirmRetype": {
+      "required": [
+        "uid",
+        "token",
+        "new_password",
+        "re_new_password"
+      ],
+      "type": "object",
+      "properties": {
+        "uid": {
+          "title": "Uid",
+          "type": "string",
+          "minLength": 1
+        },
+        "token": {
+          "title": "Token",
+          "type": "string",
+          "minLength": 1
+        },
+        "new_password": {
+          "title": "New password",
+          "type": "string",
+          "minLength": 1
+        },
+        "re_new_password": {
+          "title": "Re new password",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "ReferencesFlux2": {
       "type": "object",
       "properties": {
@@ -669,6 +1081,94 @@
           "title": "Порядок",
           "type": "integer",
           "readOnly": true
+        }
+      }
+    },
+    "SendEmailReset": {
+      "required": [
+        "email"
+      ],
+      "type": "object",
+      "properties": {
+        "email": {
+          "title": "Email",
+          "type": "string",
+          "format": "email",
+          "minLength": 1
+        }
+      }
+    },
+    "SetPassword": {
+      "required": [
+        "new_password",
+        "current_password"
+      ],
+      "type": "object",
+      "properties": {
+        "new_password": {
+          "title": "New password",
+          "type": "string",
+          "minLength": 1
+        },
+        "current_password": {
+          "title": "Current password",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "TokenObtainPair": {
+      "required": [
+        "email",
+        "password"
+      ],
+      "type": "object",
+      "properties": {
+        "email": {
+          "title": "Email",
+          "type": "string",
+          "minLength": 1
+        },
+        "password": {
+          "title": "Password",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "TokenRefresh": {
+      "required": [
+        "refresh"
+      ],
+      "type": "object",
+      "properties": {
+        "refresh": {
+          "title": "Refresh",
+          "type": "string",
+          "minLength": 1
+        },
+        "access": {
+          "title": "Access",
+          "type": "string",
+          "readOnly": true,
+          "minLength": 1
+        }
+      }
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "title": "ID",
+          "type": "integer",
+          "readOnly": true
+        },
+        "email": {
+          "title": "Email",
+          "type": "string",
+          "format": "email",
+          "readOnly": true,
+          "minLength": 1
         }
       }
     }

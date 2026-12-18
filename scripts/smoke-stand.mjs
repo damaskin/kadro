@@ -57,8 +57,10 @@ check(
 const account = await call("/api/account");
 check(
   "аккаунт",
-  account.status === 200 && typeof account.body?.credits === "number",
-  `кредитов ${account.body?.credits}, цена фото ${account.body?.photoPrice}, ${account.ms} мс`,
+  account.status === 200 &&
+    typeof account.body?.credits === "number" &&
+    typeof account.body?.frozenCredits === "number",
+  `пользователь ${account.body?.username ?? account.body?.email}, кредитов ${account.body?.credits} (заморожено ${account.body?.frozenCredits}), цена фото ${account.body?.photoPrice}, ${account.ms} мс`,
 );
 
 const photos = await call("/api/photos?page=1");
@@ -66,6 +68,13 @@ check(
   "список фото",
   photos.status === 200 && Array.isArray(photos.body?.items),
   `всего ${photos.body?.total}, ${photos.ms} мс`,
+);
+
+const files = await call("/api/files");
+check(
+  "файлы клиента",
+  files.status === 200 && Array.isArray(files.body?.items),
+  `файлов ${files.body?.items?.length}, хранение ${files.body?.keepDays} дн., ${files.ms} мс`,
 );
 
 process.exitCode = checks.every(Boolean) ? 0 : 1;
