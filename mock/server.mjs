@@ -2,7 +2,8 @@
  * Локальная заглушка бэкенда: ровно те эндпоинты, которые использует приложение.
  * Нужна для разработки без тестового стенда и для e2e. Данные — в памяти.
  *
- * Вход: demo@kadro.test / kadro-demo-1. Слова в промпте меняют сценарий:
+ * Вход: demo@kadro.test / kadro-demo-1. Новые аккаунты из регистрации тоже входят, сразу и без письма:
+ * заглушка писем не шлёт. Баланс и лента у всех аккаунтов общие. Слова в промпте меняют сценарий:
  *   «ошибка»  — генерация не удастся;   «пусто» — не хватит кредитов;
  *   «стенд»   — отказ как на тестовом стенде: заказ без снимка не принимается.
  */
@@ -24,6 +25,7 @@ export function createMock(port) {
   let balance = 24;
   let generation = 0;
   const orders = [];
+  const users = [{ email: MOCK_EMAIL, password: MOCK_PASSWORD }];
 
   const addOrder = (prompt, width, height, createdAt, settled = false) => {
     const order = { id: nextId++, prompt, width, height, createdAt, settled, refunded: false };
@@ -69,38 +71,57 @@ export function createMock(port) {
   };
 
   // Refresh одноразовый — самый строгий вариант поведения настоящего бэкенда.
-  const refreshes = new Set();
-  const tokens = () => {
+  const refreshes = new Map();
+  const tokens = (user) => {
     const refresh = `refresh-${refreshes.size}-${Math.random().toString(36).slice(2)}`;
-    refreshes.add(refresh);
-    return { access: `access-${generation}`, refresh };
+    refreshes.set(refresh, user);
+    return { access: `access-${generation}-${users.indexOf(user)}`, refresh };
+  };
+  const userOf = (authorization) => {
+    const token = /^Bearer access-(\d+)-(\d+)$/.exec(authorization ?? "");
+    return token && Number(token[1]) === generation ? users[Number(token[2])] : undefined;
   };
 
   const routes = [
     [
       "POST",
       /^\/api\/jwt\/create\/$/,
-      ({ body }) =>
-        body.email === MOCK_EMAIL && body.password === MOCK_PASSWORD
-          ? [200, tokens()]
-          : [401, { detail: "No active account found with the given credentials" }],
+      ({ body }) => {
+        const user = users.find((u) => u.email === body.email && u.password === body.password);
+        return user
+          ? [200, tokens(user)]
+          : [401, { detail: "No active account found with the given credentials" }];
+      },
     ],
     [
       "POST",
       /^\/api\/jwt\/refresh\/$/,
-      ({ body }) => (refreshes.delete(body.refresh) ? [200, tokens()] : [401, {}]),
+      ({ body }) => {
+        const user = refreshes.get(body.refresh);
+        if (!user) return [401, {}];
+        refreshes.delete(body.refresh);
+        return [200, tokens(user)];
+      },
     ],
     ["POST", /^\/api\/logout\/$/, () => [200, {}], true],
     [
       "POST",
       /^\/api\/users\/$/,
-      ({ body }) =>
-        body.email === MOCK_EMAIL
-          ? [400, { email: ["user with this email already exists."] }]
-          : [201, { id: 2, email: body.email }],
+      ({ body }) => {
+        if (users.some((u) => u.email === body.email)) {
+          return [400, { email: ["user with this email already exists."] }];
+        }
+        users.push({ email: body.email, password: body.password });
+        return [201, { id: users.length, email: body.email }];
+      },
     ],
     ["POST", /^\/api\/users\/reset_password\/$/, () => [204]],
-    ["GET", /^\/api\/users\/me\/$/, () => [200, { id: 1, email: MOCK_EMAIL }], true],
+    [
+      "GET",
+      /^\/api\/users\/me\/$/,
+      ({ user }) => [200, { id: users.indexOf(user) + 1, email: user.email }],
+      true,
+    ],
     ["GET", /^\/api\/balance\/$/, () => [200, { available_balance: `${balance}.00` }], true],
     ["GET", /^\/api\/costs\/$/, () => [200, { flux2_price: `${PRICE}.00` }], true],
     [
@@ -179,10 +200,9 @@ export function createMock(port) {
     for (const [method, pattern, handler, needsToken] of routes) {
       const match = pattern.exec(url.pathname);
       if (req.method !== method || !match) continue;
-      if (needsToken && req.headers.authorization !== `Bearer access-${generation}`) {
-        return send(401, { detail: "Given token not valid for any token type" });
-      }
-      return send(...handler({ url, match, body: raw ? JSON.parse(raw) : {} }));
+      const user = userOf(req.headers.authorization);
+      if (needsToken && !user) return send(401, { detail: "Given token not valid for any token type" });
+      return send(...handler({ url, match, user, body: raw ? JSON.parse(raw) : {} }));
     }
     send(404, { detail: "Not found." });
   }).listen(port, "127.0.0.1");

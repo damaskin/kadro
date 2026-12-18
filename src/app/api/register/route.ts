@@ -24,5 +24,6 @@ export const POST = route(async (request: Request) => {
     }
     throw problem;
   }
-  return new Response(null, { status: 204 });
+  // Заглушка писем не шлёт: аккаунт сразу готов ко входу.
+  return Response.json({ confirmEmail: process.env.KADRO_MOCK !== "1" });
 });

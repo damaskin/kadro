@@ -116,18 +116,25 @@ test("выход возвращает в демо", async ({ page }) => {
   await expect(page.locator(".strip")).toContainText("Демо");
 });
 
-test("регистрация и восстановление пароля", async ({ page }) => {
+test("регистрация и восстановление пароля", async ({ page }, info) => {
+  // Заглушка помнит аккаунты весь прогон: у каждого проекта своя почта.
+  const email = `new-${info.project.name}@kadro.test`;
   await page.goto("/register");
-  await page.getByLabel("Почта").fill("new@kadro.test");
+  await page.getByLabel("Почта").fill(email);
   await page.getByLabel("Придумайте пароль").fill("123");
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
   await expect(page.locator("#password-error")).toHaveText("Не короче 8 символов.");
   await page.getByLabel("Придумайте пароль").fill("kadro-new-pass");
   await page.getByRole("button", { name: "Создать аккаунт" }).click();
-  await expect(page.getByRole("status")).toContainText("отправили письмо на new@kadro.test");
+  await expect(page.getByRole("status")).toContainText("письма не отправляются");
+  await page.getByRole("status").getByRole("link", { name: "Войти" }).click();
+  await page.getByLabel("Почта").fill(email);
+  await page.getByLabel("Пароль", { exact: true }).fill("kadro-new-pass");
+  await page.getByRole("button", { name: "Войти" }).click();
+  await expect(page.getByRole("button", { name: "Аккаунт" })).toBeVisible();
 
   await page.goto("/recover");
-  await page.getByLabel("Почта").fill("new@kadro.test");
+  await page.getByLabel("Почта").fill(email);
   await page.getByRole("button", { name: "Прислать ссылку" }).click();
   await expect(page.getByRole("status")).toContainText("придёт ссылка");
 });

@@ -1,15 +1,24 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
 import { AuthForm } from "./AuthForm";
 
 export function RegisterForm() {
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  if (sentTo) {
+  const [created, setCreated] = useState<{ email: string; confirmEmail: boolean } | null>(null);
+  if (created?.confirmEmail) {
     return (
       <p className="notice" role="status">
-        Аккаунт создан. Мы отправили письмо на {sentTo}: откройте ссылку из него, чтобы подтвердить почту, и
-        войдите.
+        Аккаунт создан. Мы отправили письмо на {created.email}: откройте ссылку из него, чтобы подтвердить
+        почту, и войдите.
+      </p>
+    );
+  }
+  if (created) {
+    return (
+      <p className="notice" role="status">
+        Аккаунт {created.email} создан. В демо-версии письма не отправляются, подтверждать почту не нужно.{" "}
+        <Link href="/login">Войти</Link>
       </p>
     );
   }
@@ -19,8 +28,8 @@ export function RegisterForm() {
       submit="Создать аккаунт"
       busy="Создаём…"
       onSubmit={async ({ email, password }) => {
-        await api.register(email, password);
-        setSentTo(email);
+        const { confirmEmail } = await api.register(email, password);
+        setCreated({ email, confirmEmail });
       }}
     />
   );
