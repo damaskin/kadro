@@ -40,7 +40,6 @@ export function Logo() {
           fill="#FFAAF0"
         />
       </svg>
-      <span className="logo-word">KADRO</span>
     </Link>
   );
 }

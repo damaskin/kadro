@@ -47,22 +47,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   text-decoration: none;
-  font: 800 20px/1 var(--fc);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .logo svg {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   flex: none;
-}
-.logo-word {
-  background: linear-gradient(90deg, #ffffff 35%, #ffaaf0 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 .top-mid {
   display: flex;
