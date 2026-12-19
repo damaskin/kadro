@@ -75,7 +75,7 @@ dialog {
   transition: none;
 }
 .sheet::backdrop {
-  background: rgba(10, 9, 8, 0.6);
+  background: rgba(8, 7, 10, 0.68);
   opacity: 0;
   transition:
     opacity 0.25s,
@@ -140,7 +140,7 @@ dialog {
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
 }
 .modal::backdrop {
-  background: rgba(10, 9, 8, 0.62);
+  background: rgba(8, 7, 10, 0.7);
 }
 .modal p {
   font-size: 14px;

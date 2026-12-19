@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "ru",
     start_url: assetUrl("/"),
     display: "standalone",
-    background_color: "#1B1917",
-    theme_color: "#1B1917",
+    background_color: "#131215",
+    theme_color: "#131215",
     icons: [{ src: assetUrl("/icon.svg"), sizes: "any", type: "image/svg+xml" }],
   };
 }

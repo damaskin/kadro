@@ -124,7 +124,7 @@
   display: grid;
   place-items: center;
   border-radius: 3px;
-  background: rgba(19, 17, 16, 0.85);
+  background: rgba(19, 18, 21, 0.85);
   font: 700 13px/1 var(--fc);
 }
 .clip-q {
@@ -136,7 +136,7 @@
   display: flex;
   align-items: center;
   border-radius: 3px;
-  background: rgba(19, 17, 16, 0.85);
+  background: rgba(19, 18, 21, 0.85);
   font-size: 11.5px;
   color: var(--muted);
 }

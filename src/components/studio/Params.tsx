@@ -1,6 +1,7 @@
 "use client";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Choice } from "@/components/ui/Choice";
+import { Icon } from "@/components/ui/Icon";
 import { ratioValue } from "@/lib/studio/format";
 import {
   CAMERAS,
@@ -49,19 +50,63 @@ function Select(props: {
   value: string;
   onChange: (value: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const current = props.options.find((o) => o.value === props.value) ?? props.options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
-    <select
-      className="sel"
-      aria-labelledby={props.labelledBy}
-      value={props.value}
-      onChange={(e) => props.onChange(e.target.value)}
-    >
-      {props.options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <div className="dd" ref={wrapRef}>
+      <button
+        type="button"
+        className="dd-btn"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-labelledby={props.labelledBy}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>{current?.label ?? props.value}</span>
+        <Icon name="chev" />
+      </button>
+      {open && (
+        <div className="dd-menu" role="listbox" aria-labelledby={props.labelledBy}>
+          {props.options.map((o) => {
+            const active = o.value === props.value;
+            return (
+              <button
+                type="button"
+                role="option"
+                key={o.value}
+                className="dd-opt"
+                aria-selected={active}
+                onClick={() => {
+                  props.onChange(o.value);
+                  setOpen(false);
+                }}
+              >
+                <span>{o.label}</span>
+                {active && <Icon name="check" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 

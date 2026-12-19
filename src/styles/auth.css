@@ -77,8 +77,8 @@
 .form-err {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 6px;
-  background: rgba(240, 138, 107, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 107, 139, 0.14);
 }
 .auth .create {
   width: 100%;
