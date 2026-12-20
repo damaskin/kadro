@@ -6,5 +6,6 @@
 @import "./works.css";
 @import "./overlays.css";
 @import "./auth.css";
+@import "./present.css";
 /* Последним: переопределяет всё выше под размер экрана и тип указателя. */
 @import "./responsive.css";

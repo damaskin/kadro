@@ -230,15 +230,32 @@
   padding: 22px 20px 48px;
   border-top: 1px solid var(--line);
 }
-.lib .sel {
+.lib select.sel {
   max-width: 200px;
   height: 34px;
+}
+.lib-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 10px;
 }
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 10px;
+}
+.lib-proj {
+  margin-left: auto;
+}
+.lib-g h3 {
+  margin: 18px 0 10px;
+  font: 700 15px/1.2 var(--f);
+  color: var(--muted);
+}
+.lib-g:first-of-type h3 {
+  margin-top: 4px;
 }
 .filters .seg span {
   height: 34px;

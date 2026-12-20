@@ -48,20 +48,3 @@ export const DEFAULT_PARAMS: Params = {
   face: { faceQuality: "standard", keepExpression: true },
   series: { ratio: "16:9", subtitles: true, quality: "draft" },
 };
-
-export function paramsSummary(mode: keyof Params, p: Params, live: boolean): string {
-  switch (mode) {
-    case "photo": {
-      const { model, ratio, count, style } = p.photo;
-      return [live ? null : model, ratio, `${count} шт.`, style.toLowerCase()].filter(Boolean).join(", ");
-    }
-    case "video": {
-      const { model, ratio, duration, camera, sound } = p.video;
-      return `${model}, ${duration} с, ${ratio}, ${camera.toLowerCase()}, ${sound ? "со звуком" : "без звука"}`;
-    }
-    case "face":
-      return `${p.face.faceQuality === "high" ? "высокое" : "стандартное"} качество, ${p.face.keepExpression ? "мимика кадра" : "своя мимика"}`;
-    case "series":
-      return `${p.series.ratio}, ${p.series.subtitles ? "с субтитрами" : "без субтитров"}`;
-  }
-}

@@ -23,6 +23,18 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --rail: 88px;
   --pw: 392px;
+  /* нижний безопасный отступ; в режиме показа его задаёт рамка телефона */
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+html[data-present] {
+  --sab: 20px;
+  scrollbar-width: none;
+}
+html[data-present]::-webkit-scrollbar {
+  display: none;
+}
+html[data-present] .strip {
+  display: none;
 }
 *,
 *::before,

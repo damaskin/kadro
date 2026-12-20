@@ -21,10 +21,29 @@ export function statusText(work: Work): string {
   return `${Math.floor(work.progress)}%${left === null ? "" : ` · ${etaText(left)}`}`;
 }
 
+/** Варианты одного заказа — одной карточкой: первая работа и сколько их всего. */
+export function byOrder(list: Work[]): { work: Work; count: number }[] {
+  const groups = new Map<string, { work: Work; count: number }>();
+  const out: { work: Work; count: number }[] = [];
+  for (const work of list) {
+    const group = work.batch ? groups.get(work.batch) : undefined;
+    if (group) {
+      group.count += 1;
+      continue;
+    }
+    const item = { work, count: 1 };
+    if (work.batch) groups.set(work.batch, item);
+    out.push(item);
+  }
+  return out;
+}
+
 export function Feed() {
   const works = useStudio((s) => s.works);
   const photos = useStudio((s) => s.photos.state);
-  const { items, today } = feedOf(works);
+  const feed = feedOf(works);
+  const items = byOrder(feed.items);
+  const today = feed.today;
   const loading = photos === "loading" && !works.length;
   return (
     <section className="feed" aria-labelledby="feed-title">
@@ -47,8 +66,8 @@ export function Feed() {
         </div>
       ) : items.length ? (
         <div className="grid">
-          {items.map((w) => (
-            <Card work={w} key={w.id} />
+          {items.map(({ work, count }) => (
+            <Card work={work} count={count} key={work.id} />
           ))}
         </div>
       ) : (
@@ -115,13 +134,19 @@ function HowTo() {
 
 const SIZES = "(max-width: 899px) 48vw, 240px";
 
-function Card({ work }: { work: Work }) {
-  const selected = useStudio((s) => s.selected === work.id);
+export function Card({ work, count = 1 }: { work: Work; count?: number }) {
+  // Карточка заказа выделена, если открыт любой из его вариантов.
+  const selected = useStudio(
+    (s) =>
+      s.selected === work.id ||
+      (count > 1 && !!work.batch && s.works.find((w) => w.id === s.selected)?.batch === work.batch),
+  );
   const signedIn = useStudio((s) => s.live);
-  const select = useStudio((s) => s.select);
+  const openResult = useStudio((s) => s.openResult);
   const { label, icon } = MODES[work.mode];
   const active = isActive(work);
-  const name = `${label}: ${plainText(work.prompt).slice(0, 60)}`;
+  const variants = count > 1 ? `, ${count} ${plural(count, "вариант", "варианта", "вариантов")}` : "";
+  const name = `${label}: ${plainText(work.prompt).slice(0, 60)}${variants}`;
 
   const hit = (
     <button
@@ -130,7 +155,7 @@ function Card({ work }: { work: Work }) {
       aria-pressed={selected}
       aria-label={work.status === "done" ? name : `${name}, ${statusText(work).toLowerCase()}`}
       onClick={() => {
-        select(work.id);
+        openResult(work.id);
         if (isSeries(work) && work.status === "done")
           requestAnimationFrame(() => usePlayer.getState().play());
       }}
@@ -197,7 +222,13 @@ function Card({ work }: { work: Work }) {
       {draft ? (
         <span className="badge b-tr dr">Черновик</span>
       ) : (
-        work.mode === "photo" && work.upscaled && <span className="badge b-tr">×2</span>
+        (work.mode === "photo" && work.upscaled && <span className="badge b-tr">×2</span>) ||
+        (count > 1 && (
+          <span className="badge b-tr num" aria-hidden="true">
+            <Icon name="cols" />
+            {count}
+          </span>
+        ))
       )}
       {hit}
     </div>

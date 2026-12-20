@@ -200,8 +200,7 @@
   margin-top: 16px;
   padding: 9px 12px;
   border-radius: 6px;
-  background: var(--raised);
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--accent-soft);
   font-size: 13.5px;
 }
 .promo .ic {

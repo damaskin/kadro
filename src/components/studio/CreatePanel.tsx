@@ -4,13 +4,14 @@ import { useRef } from "react";
 import { Bolt, Icon } from "@/components/ui/Icon";
 import { assetUrl } from "@/lib/navigation";
 import { MODE_LIST, MODES } from "@/lib/studio/modes";
-import { paramsSummary, PROMPT_LIMIT } from "@/lib/studio/params";
+import { PROMPT_LIMIT } from "@/lib/studio/params";
 import { scenePrice, videoPrice } from "@/lib/studio/pricing";
 import { PRESETS } from "@/lib/studio/presets";
 import type { Quality } from "@/lib/studio/types";
 import { creditCount, currentPrice, isBuilding, useStudio } from "@/store/studio";
 import { Faces } from "./Faces";
 import { useAttention, usePhone } from "./hooks";
+import { ParamFields } from "./ParamFields";
 import { Params } from "./Params";
 import { PromptField, type PromptHandle } from "./PromptField";
 import { SeriesForm } from "./SeriesForm";
@@ -61,7 +62,7 @@ export function CreatePanel() {
 
         {phone ? (
           <>
-            <ParamsSummary />
+            <ParamFields />
             <p className="refund">{REFUND}</p>
           </>
         ) : (
@@ -135,22 +136,6 @@ function Prompt() {
         </p>
       )}
     </div>
-  );
-}
-
-function ParamsSummary() {
-  const mode = useStudio((s) => s.mode);
-  const params = useStudio((s) => s.params);
-  const open = useStudio((s) => s.openSheet);
-  return (
-    <button type="button" className="psum" aria-haspopup="dialog" onClick={open}>
-      <Icon name="sliders" />
-      <span>
-        <b>Параметры</b>
-        <small>{paramsSummary(mode, params, false)}</small>
-      </span>
-      <Icon name="chevr" />
-    </button>
   );
 }
 

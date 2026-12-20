@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Corners } from "@/components/ui/Corners";
 import { Icon } from "@/components/ui/Icon";
 import { remainingSeconds } from "@/lib/studio/engine";
@@ -11,9 +11,10 @@ import { SCENE_SECONDS } from "@/lib/studio/series";
 import type { Ratio, SeriesWork, Work } from "@/lib/studio/types";
 import { usePlayer } from "@/store/player";
 import { currentWork, isSeries, useStudio } from "@/store/studio";
-import { Actions } from "./Actions";
+import { Actions, MoreMenu } from "./Actions";
 import { useCalm, useNow, usePhone } from "./hooks";
 import { Inspector } from "./Inspector";
+import { Mentions } from "./Mentions";
 import { NotifyButton } from "./NotifyButton";
 import { Player, sceneAt } from "./Player";
 import { developing, Picture, WorkPicture } from "./WorkPicture";
@@ -43,11 +44,23 @@ export function Stage() {
 
   const next = mode === "photo" || mode === "video" ? params[mode].ratio : null;
   const ratio = shown?.ratio ?? (mode === "face" ? "4:5" : params[mode].ratio);
+  // Подробности на телефоне раскрываются из меню «•••» и закрываются при смене работы.
+  const [details, setDetails] = useState<string | null>(null);
+  const open = details !== null && details === (shown?.id ?? "");
 
   return (
-    <div className="stage-wrap">
+    <div className="stage-wrap" data-details={open ? "" : undefined}>
       <section className="stage" aria-label="Просмотр результата">
-        <div className="vf">
+        <ResultHead
+          work={shown}
+          onDetails={() => {
+            setDetails(shown?.id ?? "");
+            requestAnimationFrame(() =>
+              window.document.querySelector(".insp")?.scrollIntoView({ block: "start", behavior: "smooth" }),
+            );
+          }}
+        />
+        <div className="vf" style={ratioStyle(ratio)}>
           <Readouts work={shown} ratio={ratio} />
           <div
             className={`frame${shown && shown.status !== "queued" ? "" : " guides"}`}
@@ -68,9 +81,64 @@ export function Stage() {
           )}
         </div>
         {playable && <Player work={playable} />}
+        {shown && <Variants work={shown} />}
+        {shown && <PromptLine work={shown} />}
         <Actions work={shown} />
       </section>
       <Inspector work={shown} />
+    </div>
+  );
+}
+
+/** Шапка экрана результата на телефоне: назад к ленте и меню «•••». */
+function ResultHead({ work, onDetails }: { work: Work | null; onDetails: () => void }) {
+  const setResultView = useStudio((s) => s.setResultView);
+  return (
+    <div className="rhead">
+      <button type="button" className="rback" onClick={() => setResultView("list")}>
+        <Icon name="chevr" />
+        Результаты
+      </button>
+      {work && <MoreMenu work={work} onDetails={onDetails} key={work.id} />}
+    </div>
+  );
+}
+
+/** Варианты одного заказа — полоской миниатюр под картинкой. */
+function Variants({ work }: { work: Work }) {
+  const works = useStudio((s) => s.works);
+  const batch = work.batch ? works.filter((w) => w.batch === work.batch) : [];
+  const select = useStudio((s) => s.select);
+  if (batch.length < 2) return null;
+  return (
+    <div className="vars" role="group" aria-label="Варианты">
+      {batch.map((w, i) => (
+        <button
+          type="button"
+          key={w.id}
+          className="var"
+          aria-pressed={w.id === work.id}
+          aria-label={`Вариант ${i + 1}${w.status === "done" ? "" : ", ещё не готов"}`}
+          onClick={() => select(w.id)}
+        >
+          {w.status === "done" && <WorkPicture work={w} sizes="56px" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Промпт работы и быстрый повтор — без таблицы параметров. */
+function PromptLine({ work }: { work: Work }) {
+  const repeat = useStudio((s) => s.repeat);
+  return (
+    <div className="rprompt">
+      <p>
+        <Mentions text={work.prompt} />
+      </p>
+      <button type="button" className="lnk" onClick={() => repeat(work)}>
+        Повторить
+      </button>
     </div>
   );
 }

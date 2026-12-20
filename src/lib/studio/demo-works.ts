@@ -1,3 +1,5 @@
+import type { ClientFileItem } from "@/lib/api/contract";
+import { assetUrl } from "@/lib/navigation";
 import { SCENE_SECONDS, SERIES } from "./series";
 import type { Picture, Scene, Work } from "./types";
 
@@ -40,6 +42,55 @@ export function demoWorks(now: number): Work[] {
       createdAt: minutes(12),
       project: null,
       seed: 48213,
+      batch: "demo-cafe",
+    },
+    {
+      ...base,
+      id: "d1b",
+      mode: "photo",
+      prompt:
+        "Портрет @я за столиком у окна кафе, утренний свет, зелень на подоконнике, лёгкое плёночное зерно",
+      picture: demo("cafe", 1),
+      ratio: "4:5",
+      model: "Авто",
+      style: "Плёнка",
+      cost: 3,
+      createdAt: minutes(12),
+      project: null,
+      seed: 48214,
+      batch: "demo-cafe",
+    },
+    {
+      ...base,
+      id: "d1c",
+      mode: "photo",
+      prompt:
+        "Портрет @я за столиком у окна кафе, утренний свет, зелень на подоконнике, лёгкое плёночное зерно",
+      picture: demo("cafe", 2),
+      ratio: "4:5",
+      model: "Авто",
+      style: "Плёнка",
+      cost: 3,
+      createdAt: minutes(12),
+      project: null,
+      seed: 48215,
+      batch: "demo-cafe",
+    },
+    {
+      ...base,
+      id: "d1d",
+      mode: "photo",
+      prompt:
+        "Портрет @я за столиком у окна кафе, утренний свет, зелень на подоконнике, лёгкое плёночное зерно",
+      picture: demo("cafe", 3),
+      ratio: "4:5",
+      model: "Авто",
+      style: "Плёнка",
+      cost: 3,
+      createdAt: minutes(12),
+      project: null,
+      seed: 48216,
+      batch: "demo-cafe",
     },
     {
       ...base,
@@ -224,3 +275,23 @@ export function demoWorks(now: number): Work[] {
 export const DEMO_FAVORITES = ["d1", "d9", "d11"];
 export const DEMO_PROJECTS = ["Кофейня «Зерно»", "Сериал про курьера", "Семейный альбом", "Магазин «Полка»"];
 export const DEMO_BALANCE = 240;
+
+/** Картинки, которые гость будто бы уже загружал: из них выбирают референс. */
+export function demoFiles(now: number): ClientFileItem[] {
+  const picture = (id: number, key: string, width: number, height: number, hoursAgo: number) => ({
+    id,
+    url: assetUrl(`/demo/${key}.webp`),
+    previewUrl: assetUrl(`/demo/${key}.webp`),
+    origin: "Пример",
+    favorite: false,
+    width,
+    height,
+    createdAt: now - hoursAgo * 3_600_000,
+  });
+  return [
+    picture(-1, "cafe", 1024, 1280, 3),
+    picture(-2, "catwin", 1024, 1280, 9),
+    picture(-3, "santorini", 1536, 864, 20),
+    picture(-4, "van", 1280, 1024, 36),
+  ];
+}

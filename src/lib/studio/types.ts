@@ -109,4 +109,6 @@ export interface Upload {
   kind: "photo" | "video";
   picture: Picture;
   ratio: Ratio;
+  /** Файл уже лежит на сервере: его номер уходит в заказ как референс. */
+  fileId?: number;
 }

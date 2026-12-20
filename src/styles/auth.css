@@ -3,7 +3,7 @@
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 24px 20px calc(24px + var(--sab));
 }
 .auth-box {
   position: relative;

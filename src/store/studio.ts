@@ -4,9 +4,9 @@ import { api, ApiError } from "@/lib/api/client";
 import type { Account, ApiProblem, ClientFileItem, LivePhoto } from "@/lib/api/contract";
 import { BLOCKED_PROMPT, isBlockedPrompt } from "@/lib/moderation";
 import { reloadAt } from "@/lib/navigation";
-import { DEMO_BALANCE, DEMO_FAVORITES, demoWorks } from "@/lib/studio/demo-works";
+import { DEMO_BALANCE, DEMO_FAVORITES, demoFiles, demoWorks } from "@/lib/studio/demo-works";
 import { advance, applyBuild } from "@/lib/studio/engine";
-import { isToday, plural } from "@/lib/studio/format";
+import { isToday, nearestRatio, plural } from "@/lib/studio/format";
 import { replaceAt } from "@/lib/studio/list";
 import { activeLive, liveId, mergeLive, serverId, toWork } from "@/lib/studio/live";
 import { plainText } from "@/lib/studio/mentions";
@@ -43,6 +43,8 @@ import { usePlayer } from "./player";
 import { toast } from "./toast";
 
 export type Screen = "create" | "results" | "library";
+/** «Результаты» на телефоне: лента или одна работа. */
+export type ResultView = "list" | "detail";
 export type LibraryFilter = "all" | Mode | "favorites";
 export type DialogName = "rules" | "topup" | "account" | "me" | "character";
 export type FocusTarget = "prompt" | "idea" | "storyboard" | UploadSlot;
@@ -76,6 +78,7 @@ interface State {
 
   mode: Mode;
   screen: Screen;
+  resultView: ResultView;
   prompts: Record<Mode, string>;
   promptError: string | null;
   params: Params;
@@ -130,6 +133,9 @@ interface Actions {
 
   setMode: (mode: Mode) => void;
   setScreen: (screen: Screen) => void;
+  setResultView: (view: ResultView) => void;
+  /** Открыть работу целиком: на телефоне это экран «Результаты». */
+  openResult: (id: string) => void;
   setPrompt: (text: string) => void;
   setParam: <M extends Mode>(mode: M, patch: Partial<Params[M]>) => void;
   setUpload: (slot: UploadSlot, upload: Upload | null) => void;
@@ -395,7 +401,10 @@ export const useStudio = create<Studio>()(
         if (batch.some((w) => w.origin === "demo")) runTicker();
         const what = batch.length > 1 ? frameCount(batch.length) : MODES[batch[0].mode].label.toLowerCase();
         toast(message ?? `В очереди: ${what}. Результат появится в ленте и в библиотеке.`);
-        if (isPhone()) get().setScreen("results");
+        if (isPhone()) {
+          set({ resultView: "detail" });
+          get().setScreen("results");
+        }
       };
 
       const simulate = (mode: Mode, wait = 1100, factor = 1, extra = 0) => ({
@@ -492,7 +501,10 @@ export const useStudio = create<Studio>()(
         set({ submitting: true, promptError: null });
         const { ratio, count, style } = s.params.photo;
         const prompt = s.prompts.photo.trim() || "По своему фото";
-        const referenceIds = s.selectedFileId ? [s.selectedFileId] : undefined;
+        const ids = [s.uploads["photo-own"]?.fileId, s.selectedFileId ?? undefined].filter(
+          (id): id is number => id !== undefined && id > 0,
+        );
+        const referenceIds = ids.length ? [...new Set(ids)] : undefined;
         try {
           const { items, error } = await api.createPhotos({ prompt, style, ratio, count, referenceIds });
           const batch = items.length > 1 ? newId() : undefined;
@@ -590,6 +602,7 @@ export const useStudio = create<Studio>()(
 
         mode: "photo",
         screen: "create",
+        resultView: "list",
         prompts: { photo: "", video: "", face: "", series: SERIES.courier.idea },
         promptError: null,
         params: DEFAULT_PARAMS,
@@ -641,6 +654,9 @@ export const useStudio = create<Studio>()(
             favorites: [...new Set([...DEMO_FAVORITES, ...readFavorites()])],
             selected: works.find((w) => w.mode === s.mode && w.mode !== "series")?.id ?? null,
             series: { ...s.series, key, title: titleOf(key, idea), scenes: storyboard(key, idea, 4, newId) },
+            ...(live
+              ? {}
+              : { files: { state: "ready" as const, keepDays: null, items: demoFiles(Date.now()) } }),
           });
           if (live) {
             void get().loadAccount();
@@ -720,7 +736,22 @@ export const useStudio = create<Studio>()(
         },
 
         uploadFile: async (file) => {
-          if (!get().live || get().uploadingFile) return null;
+          if (get().uploadingFile) return null;
+          if (!get().live) {
+            // Гость: файл живёт только в этой вкладке, номер отрицательный — на сервер он не уходит.
+            const local: ClientFileItem = {
+              id: -Date.now(),
+              url: URL.createObjectURL(file),
+              previewUrl: null,
+              origin: "Загружено",
+              favorite: false,
+              width: null,
+              height: null,
+              createdAt: Date.now(),
+            };
+            set((s) => ({ files: { ...s.files, state: "ready", items: [local, ...s.files.items] } }));
+            return local;
+          }
           set({ uploadingFile: true });
           try {
             const { file: created } = await api.uploadFile(file);
@@ -730,7 +761,6 @@ export const useStudio = create<Studio>()(
                 state: "ready",
                 items: [created, ...s.files.items.filter((x) => x.id !== created.id)],
               },
-              selectedFileId: created.id,
             }));
             return created;
           } catch (e) {
@@ -742,15 +772,15 @@ export const useStudio = create<Studio>()(
         },
 
         removeFile: async (file) => {
-          try {
-            await api.deleteFile(file.id);
-          } catch (e) {
-            if (!(e instanceof ApiError && e.problem.code === "not_found")) return problem(e);
+          if (get().live) {
+            try {
+              await api.deleteFile(file.id);
+            } catch (e) {
+              if (!(e instanceof ApiError && e.problem.code === "not_found")) return problem(e);
+            }
           }
-          set((s) => ({
-            files: { ...s.files, items: s.files.items.filter((x) => x.id !== file.id) },
-            selectedFileId: s.selectedFileId === file.id ? null : s.selectedFileId,
-          }));
+          if (get().selectedFileId === file.id) get().setUpload("photo-ref", null);
+          set((s) => ({ files: { ...s.files, items: s.files.items.filter((x) => x.id !== file.id) } }));
           toast(`Референс № ${file.id} удалён`);
         },
 
@@ -762,6 +792,7 @@ export const useStudio = create<Studio>()(
               items: s.files.items.map((x) => (x.id === file.id ? { ...x, favorite: next } : x)),
             },
           }));
+          if (!get().live) return;
           try {
             const { file: updated } = await api.toggleFileFavorite(file.id, next);
             if (updated) {
@@ -778,17 +809,25 @@ export const useStudio = create<Studio>()(
         },
 
         attachReferenceFile: (file) => {
-          set({ selectedFileId: file.id });
-          get().setUpload("photo-own", {
-            name: `Референс № ${file.id}`,
+          const s = get();
+          if (s.selectedFileId === file.id && s.mode === "photo" && s.screen === "create") {
+            s.setUpload("photo-ref", null);
+            return;
+          }
+          s.setUpload("photo-ref", {
+            name: file.id > 0 ? `Референс № ${file.id}` : "Референс",
             kind: "photo",
             picture: { kind: "url", src: file.url },
-            ratio: "4:5",
+            ratio: file.width && file.height ? nearestRatio(file.width, file.height) : "4:5",
+            fileId: file.id,
           });
-          get().setMode("photo");
-          if (isPhone()) get().setScreen("create");
-          ask("photo-own");
-          toast(`Референс № ${file.id} добавлен в «Своё фото»`);
+          set({ selectedFileId: file.id });
+          if (s.mode !== "photo") get().setMode("photo");
+          if (isPhone() && s.screen !== "create") {
+            get().setScreen("create");
+            toast("Референс выбран");
+          }
+          ask("photo-ref");
         },
 
         addCharacter: ({ name, key, consent, photo }) => {
@@ -844,6 +883,21 @@ export const useStudio = create<Studio>()(
           window.scrollTo(0, 0);
         },
 
+        setResultView: (resultView) => {
+          set({ resultView });
+          window.scrollTo(0, 0);
+        },
+
+        openResult: (id) => {
+          get().select(id);
+          if (!isPhone()) {
+            window.document.getElementById("canvas")?.scrollTo({ top: 0 });
+            return;
+          }
+          set({ resultView: "detail" });
+          get().setScreen("results");
+        },
+
         setPrompt: (text) =>
           set((s) =>
             s.mode === "series" ? {} : { prompts: { ...s.prompts, [s.mode]: text }, promptError: null },
@@ -856,13 +910,13 @@ export const useStudio = create<Studio>()(
           const s = get();
           const old = s.uploads[slot]?.picture;
           const oldSrc = old?.kind === "url" && old.src.startsWith("blob:") ? old.src : null;
-          const used = [...s.works, upload].some(
-            (x) => x?.picture.kind === "url" && x.picture.src === oldSrc,
-          );
+          const used =
+            [...s.works, upload].some((x) => x?.picture.kind === "url" && x.picture.src === oldSrc) ||
+            s.files.items.some((f) => f.url === oldSrc);
           if (oldSrc && !used) URL.revokeObjectURL(oldSrc);
           set({
             uploads: { ...s.uploads, [slot]: upload },
-            ...(slot === "photo-own" && upload === null ? { selectedFileId: null } : {}),
+            ...(slot === "photo-ref" ? { selectedFileId: upload?.fileId ?? null } : {}),
           });
         },
 

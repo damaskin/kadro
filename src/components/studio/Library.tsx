@@ -4,13 +4,13 @@ import { Choice } from "@/components/ui/Choice";
 import { Icon } from "@/components/ui/Icon";
 import type { ClientFileItem } from "@/lib/api/contract";
 import { DEMO_PROJECTS } from "@/lib/studio/demo-works";
-import { clock, plural, whenText } from "@/lib/studio/format";
+import { clock, isToday, plural, whenText } from "@/lib/studio/format";
 import { plainText } from "@/lib/studio/mentions";
 import { MODES } from "@/lib/studio/modes";
 import { personOf } from "@/lib/studio/people";
 import type { Work } from "@/lib/studio/types";
-import { isSeries, useStudio, type LibraryFilter } from "@/store/studio";
-import { statusText } from "./Feed";
+import { isActive, isSeries, useStudio, type LibraryFilter } from "@/store/studio";
+import { byOrder, Card, statusText } from "./Feed";
 import { usePhone } from "./hooks";
 import { Mentions } from "./Mentions";
 import { PhotosProblem } from "./PhotosProblem";
@@ -32,6 +32,8 @@ export function Library() {
   const setFilter = useStudio((s) => s.setFilter);
   const setProject = useStudio((s) => s.setProject);
   const loadMore = useStudio((s) => s.loadMore);
+  const hasFiles = useStudio((s) => s.files.items.length > 0);
+  const phone = usePhone();
 
   const list = works.filter(
     (w) =>
@@ -44,42 +46,50 @@ export function Library() {
   return (
     <section className="lib" id="library" aria-labelledby="library-title">
       <div className="sec-h">
-        <h2 id="library-title">Моя библиотека</h2>
+        <h2 id="library-title">Библиотека</h2>
         <span className="aux num">
           {total} {plural(total, "работа", "работы", "работ")}
         </span>
+      </div>
+      <div className="lib-bar">
+        <Choice
+          name="library"
+          label="Что показать"
+          className="filters"
+          options={FILTERS}
+          value={filter}
+          onChange={setFilter}
+        />
         {!live && (
-          <div className="right">
-            <select
-              className="sel"
-              aria-label="Проект"
-              value={project}
-              onChange={(e) => setProject(e.target.value)}
-            >
-              <option value="all">Все проекты</option>
-              <option value={NO_PROJECT}>Без проекта</option>
-              {DEMO_PROJECTS.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-          </div>
+          <select
+            className={`sel lib-proj${project === "all" ? "" : " on"}`}
+            aria-label="Проект"
+            value={project}
+            onChange={(e) => setProject(e.target.value)}
+          >
+            <option value="all">Все проекты</option>
+            <option value={NO_PROJECT}>Без проекта</option>
+            {DEMO_PROJECTS.map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </select>
         )}
       </div>
-      <Choice
-        name="library"
-        label="Что показать"
-        className="filters"
-        options={FILTERS}
-        value={filter}
-        onChange={setFilter}
-      />
       <PhotosProblem />
-      <ul className="lib-list">
-        {list.map((w) => (
-          <Row work={w} key={w.id} />
-        ))}
-        {!list.length && photos.state !== "loading" && photos.state !== "error" && <Empty filter={filter} />}
-      </ul>
+      {phone ? (
+        <LibraryGrid list={list} />
+      ) : (
+        <ul className="lib-list">
+          {list.map((w) => (
+            <Row work={w} key={w.id} />
+          ))}
+        </ul>
+      )}
+      {!list.length && photos.state !== "loading" && photos.state !== "error" && (
+        <ul className="lib-list">
+          <Empty filter={filter} />
+        </ul>
+      )}
       {photos.nextPage !== null && (
         <div className="lib-more">
           <button
@@ -92,8 +102,35 @@ export function Library() {
           </button>
         </div>
       )}
-      {live && <SavedFilesSection />}
+      {(live || hasFiles) && <SavedFilesSection />}
     </section>
+  );
+}
+
+/** Библиотека на телефоне: что создаётся — сверху, готовое — сеткой по дням. */
+function LibraryGrid({ list }: { list: Work[] }) {
+  const active = list.filter(isActive);
+  const rest = list.filter((w) => !isActive(w));
+  const today = rest.filter((w) => isToday(w.createdAt));
+  const earlier = rest.filter((w) => !isToday(w.createdAt));
+  const groups = [
+    { key: "active", title: "Создаётся", items: active },
+    { key: "today", title: "Сегодня", items: today },
+    { key: "earlier", title: today.length ? "Раньше" : "Последние", items: earlier },
+  ].filter((g) => g.items.length);
+  return (
+    <>
+      {groups.map((g) => (
+        <section className="lib-g" key={g.key} aria-labelledby={`lib-g-${g.key}`}>
+          <h3 id={`lib-g-${g.key}`}>{g.title}</h3>
+          <div className="grid">
+            {byOrder(g.items).map(({ work, count }) => (
+              <Card work={work} count={count} key={work.id} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -107,9 +144,9 @@ function SavedFilesSection() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="lib-files" aria-labelledby="saved-files-title">
+    <div className="lib-files" id="saved-files" aria-labelledby="saved-files-title">
       <div className="sec-h">
-        <h3 id="saved-files-title">Сохранённые референсы</h3>
+        <h3 id="saved-files-title">Ранее загруженные</h3>
         <span className="aux num">
           {files.items.length} {plural(files.items.length, "файл", "файла", "файлов")}
           {files.keepDays !== null ? ` · хранятся ${files.keepDays} дн.` : ""}
@@ -166,20 +203,17 @@ function FileRow({
   onRemove: () => void;
 }) {
   const size = file.width && file.height ? `${file.width}×${file.height}` : null;
-  const meta = [`№ ${file.id}`, size, file.origin].filter(Boolean).join(", ");
+  // Номер есть только у файлов на сервере; у загруженных в демо его нет.
+  const name = file.id > 0 ? `Референс № ${file.id}` : "Своя картинка";
+  const meta = [file.id > 0 && `№ ${file.id}`, size, file.origin].filter(Boolean).join(", ");
   return (
     <li className="lr lr-file">
-      <button
-        type="button"
-        className="lr-th"
-        aria-label={`Использовать референс № ${file.id}`}
-        onClick={onUse}
-      >
+      <button type="button" className="lr-th" aria-label={`Использовать: ${name}`} onClick={onUse}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={file.previewUrl ?? file.url} alt={`Референс № ${file.id}`} loading="lazy" />
+        <img src={file.previewUrl ?? file.url} alt={name} loading="lazy" />
       </button>
       <div className="lr-main">
-        <p className="lr-p">Референс № {file.id}</p>
+        <p className="lr-p">{name}</p>
         <p className="lr-meta num">{meta}</p>
       </div>
       <span className="lr-when">{whenText(file.createdAt)}</span>
@@ -206,7 +240,7 @@ function FileRow({
         <button
           type="button"
           className="ibtn"
-          aria-label={`Удалить референс № ${file.id}`}
+          aria-label={`Удалить: ${name}`}
           title="Удалить"
           onClick={onRemove}
         >
@@ -262,11 +296,9 @@ function metaText(w: Work) {
 
 function Row({ work }: { work: Work }) {
   const favorite = useStudio((s) => s.favorites.includes(work.id));
-  const select = useStudio((s) => s.select);
-  const setScreen = useStudio((s) => s.setScreen);
+  const openResult = useStudio((s) => s.openResult);
   const repeat = useStudio((s) => s.repeat);
   const toggleFavorite = useStudio((s) => s.toggleFavorite);
-  const phone = usePhone();
   const { label, icon } = MODES[work.mode];
   const statusIcon = work.status === "done" ? "check" : work.status === "failed" ? "alert" : "clock";
   return (
@@ -275,11 +307,7 @@ function Row({ work }: { work: Work }) {
         type="button"
         className="lr-th"
         aria-label={`Открыть: ${plainText(work.prompt).slice(0, 50)}`}
-        onClick={() => {
-          select(work.id);
-          if (phone) setScreen("results");
-          else window.document.getElementById("canvas")?.scrollTo({ top: 0 });
-        }}
+        onClick={() => openResult(work.id)}
       >
         {work.status !== "queued" && <WorkPicture work={work} sizes="72px" />}
       </button>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Sofia_Sans, Sofia_Sans_Condensed } from "next/font/google";
 import type { ReactNode } from "react";
 import { Sprite } from "@/components/ui/Sprite";
+import { assetUrl } from "@/lib/navigation";
 import "@/styles/index.css";
 
 const text = Sofia_Sans({ subsets: ["cyrillic", "latin"], variable: "--font-sofia" });
@@ -15,6 +16,10 @@ export const metadata: Metadata = {
   title: { default: "Kadro — студия фото", template: "%s — Kadro" },
   description: "Создавайте фото по описанию.",
   applicationName: "Kadro",
+  // Манифест — обычный файл в public: адреса в нём относительные, поэтому он работает и в корне
+  // сайта, и под /kadro на GitHub Pages. Файл manifest.ts так не умеет: статической сборке нужен
+  // dynamic = "force-static", а с cacheComponents этот флаг роняет dev-сервер.
+  manifest: assetUrl("/manifest.webmanifest"),
   // Пока идёт разработка, в поиске нас быть не должно.
   robots: { index: false, follow: false },
 };

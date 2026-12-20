@@ -61,8 +61,7 @@ export function DemoStrip() {
   return (
     <div className="strip">
       <span>
-        <b>Студия на демо-данных.</b> Все 4 режима работают сразу — войдите, чтобы сохранять заказы и
-        референсы.
+        <b>Демо-данные.</b> Войдите, чтобы сохранять работы
       </span>
       <Link className="go" href="/login">
         Войти
@@ -99,6 +98,7 @@ const SCREENS: { screen: Screen; icon: IconName; label: string }[] = [
 export function BottomNav() {
   const current = useStudio((s) => s.screen);
   const setScreen = useStudio((s) => s.setScreen);
+  const setResultView = useStudio((s) => s.setResultView);
   const active = useStudio((s) => s.works.filter(isActive).length + s.reshoots.length);
   return (
     <nav className="bnav" aria-label="Разделы">
@@ -107,7 +107,11 @@ export function BottomNav() {
           type="button"
           key={screen}
           aria-current={screen === current ? "page" : undefined}
-          onClick={() => setScreen(screen)}
+          onClick={() => {
+            // «Результаты» всегда открываются лентой; работа — по нажатию на карточку.
+            if (screen === "results") setResultView("list");
+            setScreen(screen);
+          }}
         >
           <Icon name={icon} />
           {label}

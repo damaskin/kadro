@@ -1,14 +1,25 @@
 "use client";
+import { useRef } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { megabytes, nearestRatio } from "@/lib/studio/format";
 import type { UploadSlot } from "@/lib/studio/types";
 import { useStudio } from "@/store/studio";
 import { toast } from "@/store/toast";
-import { useAttention } from "./hooks";
+import { useAttention, usePhone } from "./hooks";
 import { Picture } from "./WorkPicture";
 
 const MAX_PHOTO = 10;
 const MAX_VIDEO = 50;
+
+/** Фото подходит для загрузки; иначе объясняет, что не так. */
+function photoProblem(file: File): string | null {
+  if (!file.type.startsWith("image/")) return "Нужно фото: JPG, PNG или WebP.";
+  const size = megabytes(file.size);
+  if (size > MAX_PHOTO) {
+    return `Файл ${Math.ceil(size)} МБ — больше лимита ${MAX_PHOTO} МБ. Сожмите его или выберите другой.`;
+  }
+  return null;
+}
 
 /** Настоящие пропорции файла: кадр просмотра подстроится под них. */
 async function photoRatio(src: string) {
@@ -29,6 +40,7 @@ function UploadSlotView(props: {
   const live = useStudio((s) => s.live);
   const setUpload = useStudio((s) => s.setUpload);
   const uploadFile = useStudio((s) => s.uploadFile);
+  const attachReferenceFile = useStudio((s) => s.attachReferenceFile);
   const ref = useAttention<HTMLDivElement>(props.slot);
 
   const pick = async (file: File) => {
@@ -48,6 +60,15 @@ function UploadSlotView(props: {
       toast("Видео добавлено");
       return;
     }
+    if (props.slot === "photo-ref") {
+      // Референс сразу попадает в «Ранее загруженные» — его можно будет выбрать снова.
+      const saved = await uploadFile(file);
+      if (saved) {
+        attachReferenceFile(saved);
+        toast(live ? "Референс загружен и сохранён" : "Референс добавлен");
+        return;
+      }
+    }
     const src = URL.createObjectURL(file);
     try {
       const ratio = await photoRatio(src);
@@ -60,8 +81,9 @@ function UploadSlotView(props: {
             kind: "photo",
             picture: { kind: "url", src: saved.url },
             ratio,
+            fileId: saved.id,
           });
-          toast("Референс загружен и сохранён");
+          toast("Фото загружено и сохранено");
           return;
         }
       }
@@ -74,7 +96,7 @@ function UploadSlotView(props: {
   };
 
   return (
-    <div className="slotw" ref={ref}>
+    <div className="slotw" data-slot={props.slot} ref={ref}>
       <label className="slot">
         <input
           type="file"
@@ -92,14 +114,19 @@ function UploadSlotView(props: {
       </label>
       {upload && (
         <div className="slot-fill">
-          {upload.kind === "video" && upload.picture.kind === "none" ? (
-            <div className="sf-vid">
-              <Icon name="video" />
-            </div>
-          ) : (
-            <Picture picture={upload.picture} sizes="180px" />
-          )}
-          <span>{upload.name}</span>
+          <span className="sf-th">
+            {upload.kind === "video" && upload.picture.kind === "none" ? (
+              <span className="sf-vid">
+                <Icon name="video" />
+              </span>
+            ) : (
+              <Picture picture={upload.picture} sizes="180px" />
+            )}
+          </span>
+          <span className="sf-t">
+            <b>{props.slot === "photo-ref" ? "Референс" : props.title}</b>
+            <small>{props.slot === "photo-ref" ? "выбран" : upload.name}</small>
+          </span>
           <button
             type="button"
             className="slot-x"
@@ -137,10 +164,7 @@ function RulesLink() {
 }
 
 export function PhotoUploads() {
-  const files = useStudio((s) => s.files.items);
-  const selectedFileId = useStudio((s) => s.selectedFileId);
-  const attachReferenceFile = useStudio((s) => s.attachReferenceFile);
-
+  const hasFiles = useStudio((s) => s.files.items.length > 0);
   return (
     <div className="blk">
       <div className="blk-h">
@@ -148,27 +172,93 @@ export function PhotoUploads() {
         <RulesLink />
       </div>
       <div className="slots">
-        <UploadSlotView slot="photo-own" icon="upload" title="Своё фото" hint="Фото · до 10 МБ" />
-        <UploadSlotView slot="photo-ref" icon="image" title="Референс стиля" hint="Фото · до 10 МБ" />
+        <UploadSlotView slot="photo-own" icon="upload" title="Своё фото" hint="до 10 МБ" />
+        <UploadSlotView slot="photo-ref" icon="image" title="Референс стиля" hint="до 10 МБ" />
       </div>
-      {files.length > 0 && (
-        <div className="saved-refs" role="group" aria-label="Сохранённые референсы">
-          <span className="saved-refs-l">Сохранённые:</span>
-          {files.slice(0, 6).map((f) => (
+      {hasFiles && <SavedRefs />}
+    </div>
+  );
+}
+
+const SHOWN_REFS = 12;
+
+/** Ранее загруженные картинки: нажатие делает картинку референсом стиля, повторное — убирает. */
+function SavedRefs() {
+  const files = useStudio((s) => s.files.items);
+  const selectedFileId = useStudio((s) => s.selectedFileId);
+  const uploading = useStudio((s) => s.uploadingFile);
+  const attachReferenceFile = useStudio((s) => s.attachReferenceFile);
+  const uploadFile = useStudio((s) => s.uploadFile);
+  const setScreen = useStudio((s) => s.setScreen);
+  const phone = usePhone();
+  const input = useRef<HTMLInputElement>(null);
+
+  const add = async (file: File) => {
+    const why = photoProblem(file);
+    if (why) return toast(why);
+    const saved = await uploadFile(file);
+    if (saved) attachReferenceFile(saved);
+  };
+
+  const showAll = () => {
+    if (phone) setScreen("library");
+    requestAnimationFrame(() =>
+      window.document.getElementById("saved-files")?.scrollIntoView({ block: "start" }),
+    );
+  };
+
+  return (
+    <div className="refs">
+      <div className="refs-h">
+        <span id="refs-title">Ранее загруженные</span>
+        <button type="button" className="lnk refs-all" onClick={showAll}>
+          Все <span className="num">{files.length}</span>
+        </button>
+      </div>
+      <div className="refs-row" role="group" aria-labelledby="refs-title">
+        <button
+          type="button"
+          className="ref-add"
+          aria-label="Загрузить новую картинку"
+          disabled={uploading}
+          onClick={() => input.current?.click()}
+        >
+          {uploading ? <span className="spin" aria-hidden="true" /> : <Icon name="plus" />}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          className="vh"
+          tabIndex={-1}
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void add(file);
+          }}
+        />
+        {files.slice(0, SHOWN_REFS).map((f, i) => {
+          const on = selectedFileId === f.id;
+          return (
             <button
               type="button"
               key={f.id}
-              className={`saved-ref${selectedFileId === f.id ? " on" : ""}`}
-              aria-pressed={selectedFileId === f.id}
-              aria-label={`Выбрать референс № ${f.id}`}
+              className="ref"
+              aria-pressed={on}
+              aria-label={on ? `Референс ${i + 1} выбран, убрать` : `Выбрать референс ${i + 1}`}
               onClick={() => attachReferenceFile(f)}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={f.previewUrl ?? f.url} alt="" loading="lazy" />
+              {on && (
+                <span className="ref-ok" aria-hidden="true">
+                  <Icon name="check" />
+                </span>
+              )}
             </button>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 }
