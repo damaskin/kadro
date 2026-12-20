@@ -82,7 +82,8 @@ function ModeTabs() {
     <div className="segbar" role="group" aria-label="Режим">
       {MODE_LIST.map((m) => (
         <button type="button" key={m} aria-pressed={m === mode} onClick={() => setMode(m)}>
-          {MODES[m].label}
+          <Icon name={MODES[m].icon} />
+          <span>{MODES[m].label}</span>
         </button>
       ))}
     </div>
